@@ -2,7 +2,7 @@
 
 **Materia:** Computación Paralela (UPS) · **Docente:** Ing. Gabriel León Paredes, PhD · **Guía:** GUIA-PRL-001, práctica 04
 **Equipo:** Michael Lata · Jordy Romero · Andrés Morocho · **Repo:** `jordyromero03/distribucion-multiprocessing` (privado por ahora)
-**Cierre:** _por confirmar_ (poner aquí la fecha y hora exactas cuando se sepan)
+**Cierre: domingo 20 de diciembre de 2026, 22:00.** Meta interna de entrega: **domingo 20:00**, con 2 h de colchón. Calendario detallado en §11.
 
 > [!WARNING]
 > La guía dice «una entrega (AVAC) **por pareja**» y «cada pareja decidirá las clases». Somos tres. Antes de repartir los últimos detalles hay que
@@ -338,9 +338,9 @@ Somos el único grupo de tres; la guía está pensada para parejas. Para que sea
 
 | Bloque | Responsable | Rama | Rúbrica que cubre | Esfuerzo estimado* |
 |---|---|---|---|---|
-| 1. Modelo + secuencial + **experimentos** | Michael Lata | `bloque-1-modelo` | Simulación 20 % + Experimentos 20 % = **40 %** | ≈ 14 h |
-| 2. Multiproceso | Jordy Romero | `bloque-2-multiproceso` | Multiprocessing **35 %** | ≈ 14 h |
-| 3. GUI + README/reproducibilidad + integración del informe | Andrés Morocho | `bloque-3-gui-reproducibilidad` | GUI 15 % + Diseño y reproducibilidad 10 % = **25 %** + integración | ≈ 14 h |
+| 1. Modelo + secuencial + **experimentos** | Michael Lata | `bloque-1-modelo` | Simulación 20 % + Experimentos 20 % = **40 %** | ≈ 14 h · mínimo vie 22:00 · código sáb 13:00 · mediciones sáb 23:00 |
+| 2. Multiproceso | Jordy Romero | `bloque-2-multiproceso` | Multiprocessing **35 %** | ≈ 14 h · completo sáb 13:00 |
+| 3. GUI + README/reproducibilidad + integración del informe | Andrés Morocho | `bloque-3-gui-reproducibilidad` | GUI 15 % + Diseño y reproducibilidad 10 % = **25 %** + integración | ≈ 14 h · GUI integrada sáb 18:00 · PDF dom 17:00 |
 
 \* Estimación a priori (hipótesis, se ajusta con lo real): Michael 8 h modelo y pruebas + 4 h experimentos/gráficas + 2 h capítulo; Jordy 10 h multiproceso + 2 h pruebas 3 y 4 + 2 h capítulo;
 Andrés 7 h GUI + 2 h README/capturas + 3 h integrar el informe + 2 h capítulo. La rúbrica pesa más el multiproceso (35 %), pero también es lo más difícil, por eso Jordy no recibe más tareas.
@@ -403,22 +403,43 @@ Archivos: `gui/app.py`, `__main__.py`, `README.md`, `requirements.txt`, `informe
 - [ ] Armar el PDF, la etiqueta `entrega` con su hash y la AVAC.
 - **Hecho cuando:** una persona nueva clona el repo y, siguiendo solo el README, corre la GUI, las pruebas y los experimentos.
 
-## 11. Cronograma sugerido
+## 11. Cronograma (cierre: domingo 20 de diciembre, 22:00)
 
-Pon las fechas reales cuando se confirme el cierre; la lógica es de dependencias, no de calendario.
+Hoy es viernes 18 por la tarde: quedan unas **52 horas** hasta el cierre, de las que se puede trabajar con calma en unas 25 h. Por eso mandan las dependencias: **Michael desbloquea a los demás esta noche**.
 
-| Hito | Responsable | Condición |
-|---|---|---|
-| D0 | Jordy | Repo creado, esqueleto, ramas y este plan (hecho) |
-| D1 | Michael | `SimuladorJornada` + `Acumulador` mínimos en `main` (PR 1) |
-| D1–D2 | Jordy / Andrés | Jordy: trabajador y coordinador con simulador real; Andrés: GUI con simulador falso |
-| D2 | Michael | Bloque 1 completo, pruebas 1 y 3; arnés de experimentos con el secuencial |
-| D3 | Jordy | Bloque 2 completo, pruebas 2, 3 y 4 |
-| D3 | Andrés | GUI integrada con ambos ejecutores y plantilla del informe lista desde D0–D1 |
-| D4 | Michael | 18 corridas medidas, CSV y gráficas (una sola persona, un equipo) |
-| D4–D5 | Todos | Cada uno termina su capítulo; revisión cruzada en anillo; simulacro de preguntas |
-| D5 | Andrés | Integra el PDF, etiqueta `entrega` y AVAC (los tres revisan antes de enviar) |
-| D5+ | Todos | Colchón para repetir mediciones o arreglar fallas; reservar tiempo para probar cancelación y cierre |
+| Cuándo | Michael | Jordy | Andrés |
+|---|---|---|---|
+| **Vie 18, tarde–noche** (hasta 22:00) | `cargar_caso`, `ConfiguracionCaso`, `SimuladorJornada` y `Acumulador` **mínimos** → PR 1 mergeado a `main` | `dividir_en_lotes`, `trabajador` y `coordinador` programados contra un simulador falso | Plantilla del informe; GUI (ventana, entradas validadas y botones) con ejecutores falsos |
+| **Sáb 19, mañana** (hasta 13:00) | Bloque 1 completo: `Indicadores`, `EjecutorSecuencial`, pruebas 1 y 3, parte secuencial de la 2 | Coordinador completo (cancelar, cerrar, errores); pruebas 2, 3 y 4 con el simulador real | GUI: progreso con `after`, resultados, comparación, errores, cierre de ventana |
+| **Sáb 19, 13:00** | **Punto de integración 1:** bloques 1 y 2 en `main` y `pytest` verde | | |
+| **Sáb 19, tarde** (hasta 18:00) | Arnés de experimentos y `equipo.txt`; gráficas con CSV de prueba; revisa el PR de Andrés | Revisa el PR de Michael; empieza su capítulo | GUI integrada con los ejecutores reales; capturas; README; revisa el PR de Jordy |
+| **Sáb 19, 18:00** | **Congelar el código** (solo correcciones) | | |
+| **Sáb 19, noche** (hasta 23:00) | Corre las **18 corridas** (protocolo del §8) y sube CSV, `equipo.txt` y gráficas | Prueba cancelación y cierre a mano con la GUI | Genera `resultados/validacion.txt` |
+| **Dom 20, mañana** (hasta 14:00) | Escribe sus capítulos (modelo, experimentos) | Escribe su capítulo (procesos y mensajes) | Escribe su capítulo y prepara el ensamblaje del PDF |
+| **Dom 20, 14:00–17:00** | Revisa el informe completo | Revisa el informe completo | Integra capítulos, diagrama final, conclusiones y contribuciones |
+| **Dom 20, 17:00–19:00** | Revisión final: clonar en limpio, seguir el README, `pytest`, GUI; simulacro de defensa | idem | idem |
+| **Dom 20, 19:00–20:00** | Etiqueta `entrega`, hash en el informe, repo **accesible para el docente** | | **Sube la AVAC** (PDF + enlace) |
+| **Dom 20, 20:00–22:00** | **Colchón.** Solo correcciones de último minuto | | |
+
+**Puntos de control (si uno falla, se avisa al grupo en ese momento):** vie 22:00 `SimuladorJornada` y `Acumulador` en `main` · sáb 13:00 integración 1 · sáb 18:00 congelar código · sáb 23:00 CSV de 18 filas · dom 14:00 capítulos escritos · dom 20:00 entregado.
+
+### Plan de recorte si vamos tarde (en este orden)
+
+Lo que **no se recorta nunca** (es lo que la rúbrica pesa): simulación correcta, multiproceso con cancelación y cierre, las 4 validaciones, las 18 corridas con CSV y el informe con las 6 preguntas.
+
+1. La tabla de comparación de la GUI se reduce a «último secuencial y último multiproceso», sin decoraciones.
+2. Las gráficas pasan de 3 a 1 (tiempos); S y E quedan solo en tabla.
+3. Las capturas se reducen a: en curso, resultado con comparación, cancelada y un error.
+4. El simulacro de defensa se hace en 30 minutos.
+5. La GUI no recibe mejoras estéticas (la guía dice que puede ser sencilla).
+
+### Cosas que hay que resolver **hoy** (si no, bloquean todo)
+
+- [ ] Invitar a Michael y Andrés como colaboradores del repo (lo hace Jordy; faltan sus usuarios de GitHub).
+- [ ] Acordar la **versión de Python** de los tres (p. ej. 3.12) y escribirla en el README; sin eso, la misma semilla podría dar otros resultados.
+- [ ] Michael y Andrés leen `PLAN.md` (§3 a §6 y su bloque) y confirman el reparto.
+- [ ] Preguntar al ing. León si el trío entrega una sola AVAC y si el repo puede quedar privado con invitación.
+- [ ] Todos confirman que `tkinter` funciona (`python -m tkinter`).
 
 ## 12. Flujo de trabajo con git
 
