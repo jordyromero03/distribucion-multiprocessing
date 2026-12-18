@@ -13,8 +13,8 @@ COLUMNAS_CSV = (
 
 def ejecutar_experimentos(ruta_json: str, salida_csv: str) -> None:
     """18 corridas, una configuración a la vez; mide con time.perf_counter()."""
-    raise NotImplementedError("Bloque 3 (Andrés)")
+    raise NotImplementedError("Bloque 1 (Michael)")
 
 
 def escribir_equipo(salida_txt: str) -> None:
-    raise NotImplementedError("Bloque 3 (Andrés)")
+    raise NotImplementedError("Bloque 1 (Michael)")

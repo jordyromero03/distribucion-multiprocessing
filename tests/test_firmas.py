@@ -4,6 +4,8 @@ import inspect
 import pytest
 
 from distribucion.configuracion import ConfiguracionCaso, ErrorConfiguracion, cargar_caso
+from distribucion.experimentos import ejecutar_experimentos, escribir_equipo
+from distribucion.gui.app import AplicacionDistribucion
 from distribucion.multiproceso.coordinador import (
     CoordinadorMultiproceso, EstadoEjecucion, ejecutar_multiproceso)
 from distribucion.multiproceso.mensajes import dividir_en_lotes
@@ -31,6 +33,10 @@ FIRMAS = [
     (CoordinadorMultiproceso.cancelar, ["self"]),
     (CoordinadorMultiproceso.cerrar, ["self"]),
     (ejecutar_multiproceso, ["config", "cancelar"]),
+    (ejecutar_experimentos, ["ruta_json", "salida_csv"]),
+    (escribir_equipo, ["salida_txt"]),
+    (AplicacionDistribucion.__init__, ["self", "ruta_json"]),
+    (AplicacionDistribucion.ejecutar, ["self"]),
 ]
 
 

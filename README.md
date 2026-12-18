@@ -3,7 +3,7 @@
 Práctica 04 · Computación Paralela · UPS. Simulación Monte Carlo de la distribución de dos vehículos
 (12 entregas por jornada, Cuenca) en modo secuencial y con `multiprocessing`, con GUI en Tkinter.
 
-Equipo: Michael Lata, Jordy Romero, Andrés Morocho. El reparto está en [PLAN.md](PLAN.md).
+Equipo: Michael Lata, Jordy Romero, Andrés Morocho. El reparto (igualado por esfuerzo, somos tres) está en [PLAN.md](PLAN.md).
 
 ## Estado
 
