@@ -28,6 +28,7 @@ y una rama por bloque**. Esta vez el reparto lo hizo Jordy, y además se **equil
 13. [Prohibido, riesgos y errores típicos](#13-prohibido-riesgos-y-errores-típicos)
 14. [Lista final de entrega y autoevaluación con la rúbrica](#14-lista-final-de-entrega-y-autoevaluación-con-la-rúbrica)
 15. [Por qué se decidió así (para la defensa)](#15-por-qué-se-decidió-así-para-la-defensa)
+16. [Para la defensa (los tres, individual)](#16-para-la-defensa-los-tres-individual)
 
 ---
 
@@ -495,3 +496,20 @@ Recomendaciones de la guía que se aplican: empezar con pocas jornadas, validar 
 - **¿Por qué se cancela entre jornadas y no a mitad?** Porque una jornada a medias no es un resultado válido; así el acumulado siempre contiene solo escenarios completos.
 - **¿Por qué `sondear()` sin bloqueo?** La GUI corre en el hilo principal; bloquearse en `get()` congelaría la ventana.
 - **¿Por qué la aceleración puede ser < 1?** Crear procesos y mover datos tiene un costo fijo; si el cómputo por día es mínimo, esa sobrecarga domina (Amdahl). Es una conclusión, no una falla.
+
+## 16. Para la defensa (los tres, individual)
+
+Lo aprendimos de cómo Michael lo dejó en UPSGlam (`REPARTO.md`: «Para la defensa (es individual)»). Aunque en esta práctica no hay exposición, el docente puede preguntar a cualquiera.
+Los tres tienen que poder explicar, **aunque no lo hayan programado**:
+
+1. Por qué cada día es independiente y qué hace la semilla `semilla_base + id_dia`; por qué el orden de sorteos es fijo.
+2. El recorrido de una corrida multiproceso: principal → lotes → `cola_tareas` → trabajador → acumulador → `cola_resultados` → consolidación → indicadores.
+3. Por qué el trabajador acumula local y manda un resultado por lote.
+4. Cómo se cancela sin `terminate()`: evento cooperativo entre jornadas, jornadas completas, drenar tareas.
+5. Por qué el `join()` va después de recibir todos los resultados y qué pasaría si va antes.
+6. Cómo la GUI no se congela (`after` + `get_nowait`) y por qué solo el proceso principal toca widgets.
+7. Cómo se garantiza que secuencial y multiproceso dan **lo mismo** (enteros, rangos, pruebas V04–V06).
+8. Por qué la aceleración puede ser menor que 1 con 10 000 días y qué mide la eficiencia.
+9. Qué responde el modelo sobre el 95 % y qué limitaciones tiene (§9, pregunta 1).
+
+Cada uno escribe 5 preguntas de estos puntos sobre su propio bloque y se las hace a los otros dos (simulacro del domingo).
