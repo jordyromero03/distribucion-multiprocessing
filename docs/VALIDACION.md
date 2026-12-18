@@ -1,6 +1,6 @@
 # Validación
 
-Misma idea que `pruebas/VALIDACION.md` de UPSGlam: cada prueba con entradas, pasos, esperado, obtenido y evidencia. Las pruebas automáticas (`pytest`) están en `tests/`;
+Cada prueba con entradas, pasos, esperado, obtenido y evidencia. Las pruebas automáticas (`pytest`) están en `tests/`;
 su salida se guarda en `resultados/validacion.txt`. Las evidencias manuales (capturas) van en `resultados/validacion/` con el número de la prueba (`V08-cancelada.png`).
 
 **Estado:** ✅ pasó · ❌ falló (se deja escrito, no se borra) · ⏳ pendiente

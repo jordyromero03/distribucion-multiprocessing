@@ -499,7 +499,7 @@ Recomendaciones de la guía que se aplican: empezar con pocas jornadas, validar 
 
 ## 16. Para la defensa (los tres, individual)
 
-Lo aprendimos de cómo Michael lo dejó en UPSGlam (`REPARTO.md`: «Para la defensa (es individual)»). Aunque en esta práctica no hay exposición, el docente puede preguntar a cualquiera.
+Aunque en esta práctica no hay exposición, el docente puede preguntar a cualquiera.
 Los tres tienen que poder explicar, **aunque no lo hayan programado**:
 
 1. Por qué cada día es independiente y qué hace la semilla `semilla_base + id_dia`; por qué el orden de sorteos es fijo.
