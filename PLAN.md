@@ -2,14 +2,14 @@
 
 **Materia:** Computación Paralela (UPS) · **Docente:** Ing. Gabriel León Paredes, PhD · **Guía:** GUIA-PRL-001, práctica 04
 **Equipo:** Michael Lata · Jordy Romero · Andrés Morocho · **Repo:** `jordyromero03/distribucion-multiprocessing` (privado por ahora)
-**Cierre:** _por confirmar_ (poner aquí la fecha y hora exactas cuando se sepan)
+**Cierre: domingo 20 de diciembre de 2026, 22:00.** Meta interna de entrega: **domingo 20:00**, con 2 h de colchón. Calendario detallado en §11.
 
 > [!WARNING]
 > La guía dice «una entrega (AVAC) **por pareja**» y «cada pareja decidirá las clases». Somos tres. Antes de repartir los últimos detalles hay que
 > preguntarle al ing. León si el trío entrega una sola AVAC. Mientras tanto se trabaja como trío con el reparto de abajo.
 
 Este documento sigue el método de la P02 (`convolucion-pycuda/PLAN.md`, escrito por Michael): **bloques con archivos propios, interfaz fija entre bloques
-y una rama por bloque**. Esta vez el reparto lo hizo Jordy. Todo lo que pide la guía está en la matriz de la sección 1; nada queda fuera.
+y una rama por bloque**. Esta vez el reparto lo hizo Jordy, y además se **equilibró por esfuerzo** porque somos tres integrantes (el único grupo así del curso; ver §10). Todo lo que pide la guía está en la matriz de la sección 1; nada queda fuera.
 
 ## Índice
 
@@ -28,6 +28,7 @@ y una rama por bloque**. Esta vez el reparto lo hizo Jordy. Todo lo que pide la 
 13. [Prohibido, riesgos y errores típicos](#13-prohibido-riesgos-y-errores-típicos)
 14. [Lista final de entrega y autoevaluación con la rúbrica](#14-lista-final-de-entrega-y-autoevaluación-con-la-rúbrica)
 15. [Por qué se decidió así (para la defensa)](#15-por-qué-se-decidió-así-para-la-defensa)
+16. [Para la defensa (los tres, individual)](#16-para-la-defensa-los-tres-individual)
 
 ---
 
@@ -44,7 +45,7 @@ con lotes, comunicación y cancelación cooperativa; (3) verificar equivalencia 
 | 2 | Un escenario independiente por día; semilla `semilla_base + id_dia` con `random.Random` local | `SimuladorJornada` | Michael | `test_equivalencia` |
 | 2 | Orden de sorteos (viaje, incidente, descarga), reloj a las 08:00 por vehículo, puntual si ≤ 12:00, retraso `max(0, …)`, seguir la ruta aunque se pase | `SimuladorJornada.simular` | Michael | `test_manual` |
 | 2 | Sin `sleep()`; la carga viene del cómputo | todo el código | todos | revisión |
-| 3 | Diseño OO justificado, diagrama de clases coherente con el código, lógica reutilizable sin widgets | §4 | Michael (diagrama), Andrés (informe) | diagrama + informe |
+| 3 | Diseño OO justificado, diagrama de clases coherente con el código, lógica reutilizable sin widgets | §4 | Michael (diseño y justificación), Andrés (diagrama final y coherencia con el código) | diagrama + informe |
 | 4 | Secuencial en bloques cortos para no congelar la GUI (`after()`) | `EjecutorSecuencial.avanzar` | Michael | GUI |
 | 4 | Multiproceso: `Process`, `Queue` de tareas, `Queue` de resultados, `Event`, centinelas y `join()` | §5 | Jordy | `test_bordes`, `test_lotes` |
 | 4 | Contexto `spawn`, `if __name__ == "__main__":`, mensajes serializables, nada de objetos de la GUI | §5 | Jordy | revisión + `test_firmas` |
@@ -60,14 +61,14 @@ con lotes, comunicación y cancelación cooperativa; (3) verificar equivalencia 
 | 6 | GUI con Tkinter/PyQt/PySide; entradas validadas (días, semilla, trabajadores, lote, probabilidad, demora) | §6 | Andrés | revisión + capturas |
 | 6 | Controles (secuencial / multiproceso / cancelar), bloqueo anti-doble ejecución, progreso, resultados, comparación de tiempos, errores comprensibles | §6 | Andrés | capturas |
 | 7 | 4 validaciones obligatorias (manual, equivalencia, 23 días/lote 10, bordes) | §7 | Michael / Jordy | `tests/` |
-| 8 | 18 corridas (10 000 y 100 000 días × 3 modos × 3 repeticiones), semilla 2026, lote 100, p 0,10, demora 20 | §8 | Andrés | `resultados/mediciones.csv` |
-| 8 | `perf_counter`, qué entra y qué no en el tiempo, un equipo, registrar entorno, CSV con campos pedidos | §8 | Andrés | CSV + `equipo.txt` |
-| 8 | Ts, Tp (promedio y mín/máx), rendimiento = N/tiempo, `S = Ts/Tp`, `E = S/p`; no se exige S > 1 | §8 | Andrés | tabla + gráfica |
+| 8 | 18 corridas (10 000 y 100 000 días × 3 modos × 3 repeticiones), semilla 2026, lote 100, p 0,10, demora 20 | §8 | Michael | `resultados/mediciones.csv` |
+| 8 | `perf_counter`, qué entra y qué no en el tiempo, un equipo, registrar entorno, CSV con campos pedidos | §8 | Michael | CSV + `equipo.txt` |
+| 8 | Ts, Tp (promedio y mín/máx), rendimiento = N/tiempo, `S = Ts/Tp`, `E = S/p`; no se exige S > 1 | §8 | Michael | tabla + gráfica |
 | 9 | 6 preguntas de análisis | §9 | reparto en §9 | informe |
 | 10 | Repo GitHub (código, JSON, dependencias, README, pruebas, CSV, capturas GUI, commit evaluado) | §14 | todos | repo |
-| 10 | Informe PDF (integrantes, modelo, diagrama de clases, flujo de procesos y mensajes, entorno, validaciones, tabla y gráfica, análisis, conclusiones, aportes) | §14 | Andrés (arma) | PDF |
-| 10 | AVAC: PDF + enlace al repo accesible; sin diapositivas ni exposición | §14 | Andrés | entrega |
-| Material | Registrar versiones de Python y bibliotecas | `equipo.txt`, README | Andrés | archivo |
+| 10 | Informe PDF (integrantes, modelo, diagrama de clases, flujo de procesos y mensajes, entorno, validaciones, tabla y gráfica, análisis, conclusiones, aportes) | §14 | cada uno su capítulo; Andrés integra | PDF |
+| 10 | AVAC: PDF + enlace al repo accesible; sin diapositivas ni exposición | §14 | Andrés (sube); los tres revisan | entrega |
+| Material | Registrar versiones de Python y bibliotecas | `equipo.txt`, README | Michael (equipo), Andrés (README) | archivo |
 
 ## 2. Datos del caso
 
@@ -324,78 +325,129 @@ donde `p` = trabajadores y `Ts`, `Tp` son los promedios secuencial y paralelo **
 
 | # | Pregunta de la guía | Qué responder (pistas) | Datos de | Redacta |
 |---|---|---|---|---|
-| 1 | ¿Se alcanza el 95 %? ¿qué ruta concentra incumplimientos? ¿limitaciones? | Dar el % de jornadas puntuales (hoy ≈ 85 % en la prueba), comparar V1 vs V2 (tardías por ruta), decir que es una estimación bajo supuestos (sin tráfico real, sin ventanas por cliente, distribuciones uniformes, sin reposición) | Michael | Andrés |
+| 1 | ¿Se alcanza el 95 %? ¿qué ruta concentra incumplimientos? ¿limitaciones? | Dar el % de jornadas puntuales (hoy ≈ 85 % en la prueba), comparar V1 vs V2 (tardías por ruta), decir que es una estimación bajo supuestos (sin tráfico real, sin ventanas por cliente, distribuciones uniformes, sin reposición) | Michael | Michael |
 | 2 | ¿Por qué los escenarios son adecuados para paralelizar? Vehículo, jornada, lote, proceso | Los días son independientes (semilla propia, nada compartido); la jornada es la unidad natural; el lote controla el costo de comunicación; por vehículo no escala (2) | Michael y Jordy | Michael |
 | 3 | ¿Mismos resultados? semillas, orden de generación, evidencia | `semilla_base + id_dia`, orden fijo de sorteos, acumuladores enteros, tablas de equivalencia de la prueba 2 y del CSV | Michael | Michael |
-| 4 | ¿Cómo cambian tiempo, rendimiento, S y E al variar N y trabajadores? Creación de procesos, serialización, colas, consolidación, GUI | Costo fijo de crear procesos (`spawn`) frente al trabajo útil; con 10 000 días casi no compensa, con 100 000 sí; Ley de Amdahl simple; E < 1 por sobrecarga | Andrés (CSV) | Andrés (+ Jordy en colas/serialización) |
+| 4 | ¿Cómo cambian tiempo, rendimiento, S y E al variar N y trabajadores? Creación de procesos, serialización, colas, consolidación, GUI | Costo fijo de crear procesos (`spawn`) frente al trabajo útil; con 10 000 días casi no compensa, con 100 000 sí; Ley de Amdahl simple; E < 1 por sobrecarga | Michael (CSV) | Michael (S y E con N y trabajadores) + Jordy (colas, serialización, creación de procesos) |
 | 5 | ¿Cómo se resuelven cancelación, errores y cierre? ¿qué decisiones evitan bloqueos y resultados incompletos? | Evento cooperativo, jornadas completas, `get_nowait`, drenar antes de `join`, `exitcode`, `terminate` último recurso | Jordy | Jordy |
 | 6 | ¿Qué responsabilidades se asignaron y por qué? alternativa considerada | §4 | Michael | Michael |
 
-## 10. Reparto por bloques
+## 10. Reparto por bloques (igualitario entre los tres)
 
-| Bloque | Responsable | Rama | Rúbrica | Para cuándo |
+Somos el único grupo de tres; la guía está pensada para parejas. Para que sea justo se repartió por **esfuerzo estimado**, no solo por el peso de la rúbrica, y se cuidó que **cada uno** tenga:
+(a) código propio con su prueba, (b) un capítulo propio del informe, (c) revisión del trabajo de otro, (d) commits visibles en el repo y (e) algo que poder explicar completo si el docente pregunta.
+
+| Bloque | Responsable | Rama | Rúbrica que cubre | Esfuerzo estimado* |
 |---|---|---|---|---|
-| 1. Modelo, simulación, validación y diseño OO | Michael Lata | `bloque-1-modelo` | Simulación 20 % + Diseño 10 % | _por definir_ |
-| 2. Multiproceso (procesos, colas, evento, cancelación, cierre) | Jordy Romero | `bloque-2-multiproceso` | Multiprocessing 35 % | _por definir_ |
-| 3. GUI, experimentos, informe, README y AVAC | Andrés Morocho | `bloque-3-gui-experimentos` | GUI 15 % + Experimentos 20 % | _por definir_ |
+| 1. Modelo + secuencial + **experimentos** | Michael Lata | `bloque-1-modelo` | Simulación 20 % + Experimentos 20 % = **40 %** | ≈ 14 h · mínimo vie 22:00 · código sáb 13:00 · mediciones sáb 23:00 |
+| 2. Multiproceso | Jordy Romero | `bloque-2-multiproceso` | Multiprocessing **35 %** | ≈ 14 h · completo sáb 13:00 |
+| 3. GUI + README/reproducibilidad + integración del informe | Andrés Morocho | `bloque-3-gui-reproducibilidad` | GUI 15 % + Diseño y reproducibilidad 10 % = **25 %** + integración | ≈ 14 h · GUI integrada sáb 18:00 · PDF dom 17:00 |
 
-**Dependencias:** el bloque 2 necesita `SimuladorJornada` y `Acumulador`; el bloque 3 necesita `ejecutar_secuencial` y `CoordinadorMultiproceso`. Michael entrega **primero** `SimuladorJornada`
-y `Acumulador` (aunque sea la versión mínima) y todos programan contra las firmas ya congeladas del esqueleto, usando un simulador falso mientras tanto (`día → Acumulador` constante).
+\* Estimación a priori (hipótesis, se ajusta con lo real): Michael 8 h modelo y pruebas + 4 h experimentos/gráficas + 2 h capítulo; Jordy 10 h multiproceso + 2 h pruebas 3 y 4 + 2 h capítulo;
+Andrés 7 h GUI + 2 h README/capturas + 3 h integrar el informe + 2 h capítulo. La rúbrica pesa más el multiproceso (35 %), pero también es lo más difícil, por eso Jordy no recibe más tareas.
+Michael queda con 40 % porque su bloque 1 es el más corto y de él salen las mediciones; Andrés tiene 25 % más la integración y entrega final.
 
-### Bloque 1 — Michael Lata (archivos: `configuracion.py`, `modelo.py`, `simulador.py`, `resultados.py`, `secuencial.py`, `tests/test_manual.py`, parte secuencial de `test_equivalencia.py`)
+**Informe en capítulos, cada uno escribe el suyo** (Andrés solo integra en una plantilla común, no redacta el de los demás):
 
-- [ ] `cargar_caso(ruta)`: leer el JSON y convertir `hora_salida`/`hora_limite` a minutos. Validar claves, tipos, rangos (`min ≤ max`, `0 ≤ p ≤ 1`, 6 paradas por vehículo, `origen_id` encadenado) → `ErrorConfiguracion` con mensaje claro.
-- [ ] `ConfiguracionCaso.validar/con/a_dict/desde_dict`; la configuración es **inmutable**; `con()` devuelve copia.
+| Capítulo del informe | Autor |
+|---|---|
+| Modelo, reglas, indicadores, validaciones 1–3, diagrama de clases (texto) y preguntas 1, 2, 3, 6 | Michael |
+| Experimentos: entorno, tabla y gráfica, métricas y pregunta 4 (con datos) | Michael |
+| Flujo de procesos y mensajes, cancelación/errores/cierre, validación 4 y pregunta 5, aporte a la 4 | Jordy |
+| Interfaz gráfica (capturas), reproducibilidad (instalación, ejecución, pruebas), diagrama de clases final, conclusiones y recomendaciones, integrantes y contribuciones | Andrés |
+
+**Revisión cruzada en anillo** (cada PR lo revisa alguien que no lo escribió, y así los tres conocen todo el código):
+Michael revisa a Andrés → Andrés revisa a Jordy → Jordy revisa a Michael.
+
+**Para poder explicar todo:** tras integrar, cada uno recorre una vez el código de los otros dos y escribe 5 preguntas de defensa sobre su propio bloque (a modo de simulacro entre ustedes).
+
+**Dependencias:** el bloque 2 necesita `SimuladorJornada` y `Acumulador`; el 3 necesita `ejecutar_secuencial` y `CoordinadorMultiproceso`; las mediciones de Michael necesitan `ejecutar_multiproceso`. Michael entrega
+**primero** `SimuladorJornada` y `Acumulador` (aunque sea mínimo). Mientras tanto Jordy y Andrés programan contra las firmas congeladas con un simulador falso (`día → Acumulador` constante), y
+Michael, al terminar su modelo, deja lista la parte de experimentos que no depende del multiproceso (arnés, `equipo.txt`, gráficas con un CSV de prueba).
+
+### Bloque 1 — Michael Lata
+Archivos: `configuracion.py`, `modelo.py`, `simulador.py`, `resultados.py`, `secuencial.py`, `experimentos.py`, `scripts/info_equipo.sh`, `scripts/graficas.py`, `resultados/`, `tests/test_manual.py`, parte secuencial de `test_equivalencia.py`.
+
+- [ ] `cargar_caso(ruta)`: leer el JSON, convertir `hora_salida`/`hora_limite` a minutos y validar claves, tipos y rangos (`min ≤ max`, `0 ≤ p ≤ 1`, 6 paradas por vehículo, `origen_id` encadenado) → `ErrorConfiguracion` con mensaje claro.
+- [ ] `ConfiguracionCaso.validar/con/a_dict/desde_dict` (inmutable; `con()` devuelve copia).
 - [ ] `SimuladorJornada.simular` exactamente como el pseudocódigo de §3.
-- [ ] `ResultadoJornada`, `Acumulador` (todo entero, `sumar`, `a_dict`/`desde_dict`, rangos), `Indicadores.desde` con «sin datos» y meta solo con días completados.
+- [ ] `ResultadoJornada`, `Acumulador` (entero, `sumar`, `a_dict`/`desde_dict`, rangos) e `Indicadores.desde` con «sin datos» y meta solo con días completados.
 - [ ] `EjecutorSecuencial.avanzar(max_dias)` y `ejecutar_secuencial(config, cancelar)`.
-- [ ] **Entregar primero** `SimuladorJornada` y `Acumulador` (aviso a Jordy).
-- [ ] Pruebas 1 y 3 (parte de modelo) y la parte secuencial de la 2; quitar los `skip` correspondientes.
-- [ ] Entregar a Andrés: diagrama de clases definitivo (el de §4 actualizado con el código real), párrafo por clase, alternativa descartada y tabla de validaciones con resultados.
-- **Hecho cuando:** `pytest` pasa sus pruebas, un día simulado a mano coincide con el código y `ejecutar_secuencial` del caso original da indicadores plausibles (~98,7 % / ~85 %).
+- [ ] **Entregar primero** `SimuladorJornada` y `Acumulador` (aviso a Jordy y Andrés).
+- [ ] Pruebas 1 y 3 (modelo) y parte secuencial de la 2; quitar los `skip` correspondientes.
+- [ ] `experimentos.py`: 18 corridas, `perf_counter`, CSV con `COLUMNAS_CSV`, `resultados/equipo.txt`, `scripts/graficas.py` (tiempo, S, E); registrar el `commit` medido.
+- [ ] Mediciones finales en **un solo equipo** (el de Michael, o el de más núcleos físicos); protocolo del §8.
+- [ ] Capítulos del informe indicados arriba.
+- **Hecho cuando:** `pytest` pasa sus pruebas, un día simulado a mano coincide con el código, el CSV tiene 18 filas con indicadores iguales entre modos del mismo tamaño y las gráficas se generan solas desde el CSV.
 
-### Bloque 2 — Jordy Romero (archivos: `multiproceso/mensajes.py`, `trabajador.py`, `coordinador.py`, `tests/test_lotes.py`, `test_bordes.py`, parte multiproceso de `test_equivalencia.py`)
+### Bloque 2 — Jordy Romero
+Archivos: `multiproceso/mensajes.py`, `trabajador.py`, `coordinador.py`, `tests/test_lotes.py`, `test_bordes.py`, parte multiproceso de `test_equivalencia.py`.
 
 - [ ] `dividir_en_lotes(dias, tamano_lote)` (último lote más corto).
-- [ ] `trabajar(...)`: lotes hasta el centinela, evento antes de cada jornada, acumulación local, un `RESULTADO` por lote (parcial si se canceló), `ERROR` con PID, `FIN`.
-- [ ] `CoordinadorMultiproceso`: `iniciar` (contexto `spawn`, colas, evento, procesos, lotes + centinelas), `sondear` (sin bloquear, consolidación, verificación de rangos, detección de procesos caídos),
-      `cancelar`, `cerrar` (drenar, `join(timeout)`, `terminate` último recurso) y `pids` visibles.
+- [ ] `trabajar(...)`: lotes hasta el centinela, evento antes de cada jornada, acumulación local, un `RESULTADO` por lote (parcial si se canceló), `ERROR` con PID y `FIN`.
+- [ ] `CoordinadorMultiproceso`: `iniciar` (contexto `spawn`, colas, evento, procesos, lotes + centinelas), `sondear` (sin bloquear, consolidación, verificación de rangos, detección de procesos caídos), `cancelar`, `cerrar` (drenar, `join(timeout)`, `terminate` último recurso) y `pids` visibles.
 - [ ] `ejecutar_multiproceso(config, cancelar)`: ciclo sobre `sondear()` con espera corta; si `cancelar` está activo, llama a `coordinador.cancelar()`.
 - [ ] Pruebas 2 (multiproceso), 3 y 4; comprobar `active_children() == []`.
-- [ ] Entregar a Andrés: diagrama de flujo de procesos y mensajes (§5 ajustado al código), párrafo de cancelación/errores/cierre (pregunta 5) y apoyo en la 4.
-- **Hecho cuando:** equivalencia exacta con el secuencial, cancelación y cierre sin procesos vivos, `S` medible con 100 000 días.
+- [ ] Capítulo del informe indicado arriba.
+- **Hecho cuando:** equivalencia exacta con el secuencial, cancelación y cierre sin procesos vivos y `S` medible con 100 000 días.
 
-### Bloque 3 — Andrés Morocho (archivos: `gui/app.py`, `__main__.py`, `experimentos.py`, `scripts/`, `resultados/`, `informe/`, `README.md`)
+### Bloque 3 — Andrés Morocho
+Archivos: `gui/app.py`, `__main__.py`, `README.md`, `requirements.txt`, `informe/` (plantilla y ensamblaje), capturas, AVAC.
 
-- [ ] GUI Tkinter según §6 (entradas validadas, controles, bloqueo, progreso con `after`, resultados, comparación, errores, cierre de ventana).
-- [ ] CLI (`__main__.py`): `secuencial`, `multiproceso`, `gui`, `experimentos`.
-- [ ] `experimentos.py`: 18 corridas con `ejecutar_secuencial` y `ejecutar_multiproceso`, `perf_counter`, CSV con `COLUMNAS_CSV`, `resultados/equipo.txt`; `scripts/graficas.py` (tiempo, S y E).
-- [ ] README completo: instalación, ejecución desde terminal, pruebas, repetición de experimentos y versiones usadas.
-- [ ] Informe PDF en LaTeX con todo lo de la lista del §14; AVAC; etiqueta `entrega` y su hash en el informe.
-- **Hecho cuando:** una persona nueva clona el repo y, siguiendo el README, corre la GUI, las pruebas y los experimentos.
+- [ ] GUI Tkinter según §6 (entradas validadas, controles, bloqueo, progreso con `after`, resultados, comparación, errores, cierre de ventana). Empieza con el simulador/coordinador falsos y integra cuando existan los reales.
+- [ ] CLI (`__main__.py`): `secuencial`, `multiproceso`, `gui` y, usando la función de Michael, `experimentos`.
+- [ ] README completo: instalación, ejecución desde terminal, pruebas, repetición de experimentos y **versión de Python acordada** y versiones de bibliotecas.
+- [ ] Plantilla LaTeX del informe (`informe/informe.tex`, un archivo por capítulo) desde el día 1, para que cada uno escriba en su capítulo sin conflictos de git.
+- [ ] Capturas de la GUI (estado inicial, en curso, secuencial, multiproceso con comparación, cancelada, error de validación).
+- [ ] Diagrama de clases final coherente con el código real; conclusiones, recomendaciones y tabla de contribuciones.
+- [ ] Guardar la salida documentada de las pruebas (`pytest -v` → `resultados/validacion.txt`), requerida como evidencia de la sección 7.
+- [ ] Armar el PDF, la etiqueta `entrega` con su hash y la AVAC.
+- **Hecho cuando:** una persona nueva clona el repo y, siguiendo solo el README, corre la GUI, las pruebas y los experimentos.
 
-## 11. Cronograma sugerido
+## 11. Cronograma (cierre: domingo 20 de diciembre, 22:00)
 
-Pon las fechas reales cuando se confirme el cierre; la lógica es de dependencias, no de calendario.
+Hoy es viernes 18 por la tarde: quedan unas **52 horas** hasta el cierre, de las que se puede trabajar con calma en unas 25 h. Por eso mandan las dependencias: **Michael desbloquea a los demás esta noche**.
 
-| Hito | Responsable | Condición |
-|---|---|---|
-| D0 | Jordy | Repo creado, esqueleto, ramas y este plan (hecho) |
-| D1 | Michael | `SimuladorJornada` + `Acumulador` mínimos en `main` (PR 1) |
-| D1–D2 | Jordy / Andrés | Jordy: trabajador y coordinador con simulador real; Andrés: GUI con simulador falso |
-| D2 | Michael | Bloque 1 completo, pruebas 1 y 3 |
-| D3 | Jordy | Bloque 2 completo, pruebas 2, 3 y 4 |
-| D3 | Andrés | GUI integrada con ambos ejecutores |
-| D4 | Andrés | 18 corridas medidas, CSV y gráficas (una sola persona, un equipo) |
-| D5 | Todos | Informe, revisión cruzada, etiqueta `entrega`, AVAC |
-| D5+ | Todos | Colchón para repetir mediciones o arreglar fallas; reservar tiempo para probar cancelación y cierre |
+| Cuándo | Michael | Jordy | Andrés |
+|---|---|---|---|
+| **Vie 18, tarde–noche** (hasta 22:00) | `cargar_caso`, `ConfiguracionCaso`, `SimuladorJornada` y `Acumulador` **mínimos** → PR 1 mergeado a `main` | `dividir_en_lotes`, `trabajador` y `coordinador` programados contra un simulador falso | Plantilla del informe; GUI (ventana, entradas validadas y botones) con ejecutores falsos |
+| **Sáb 19, mañana** (hasta 13:00) | Bloque 1 completo: `Indicadores`, `EjecutorSecuencial`, pruebas 1 y 3, parte secuencial de la 2 | Coordinador completo (cancelar, cerrar, errores); pruebas 2, 3 y 4 con el simulador real | GUI: progreso con `after`, resultados, comparación, errores, cierre de ventana |
+| **Sáb 19, 13:00** | **Punto de integración 1:** bloques 1 y 2 en `main` y `pytest` verde | | |
+| **Sáb 19, tarde** (hasta 18:00) | Arnés de experimentos y `equipo.txt`; gráficas con CSV de prueba; revisa el PR de Andrés | Revisa el PR de Michael; empieza su capítulo | GUI integrada con los ejecutores reales; capturas; README; revisa el PR de Jordy |
+| **Sáb 19, 18:00** | **Congelar el código** (solo correcciones) | | |
+| **Sáb 19, noche** (hasta 23:00) | Corre las **18 corridas** (protocolo del §8) y sube CSV, `equipo.txt` y gráficas | Prueba cancelación y cierre a mano con la GUI | Genera `resultados/validacion.txt` |
+| **Dom 20, mañana** (hasta 14:00) | Escribe sus capítulos (modelo, experimentos) | Escribe su capítulo (procesos y mensajes) | Escribe su capítulo y prepara el ensamblaje del PDF |
+| **Dom 20, 14:00–17:00** | Revisa el informe completo | Revisa el informe completo | Integra capítulos, diagrama final, conclusiones y contribuciones |
+| **Dom 20, 17:00–19:00** | Revisión final: clonar en limpio, seguir el README, `pytest`, GUI; simulacro de defensa | idem | idem |
+| **Dom 20, 19:00–20:00** | Etiqueta `entrega`, hash en el informe, repo **accesible para el docente** | | **Sube la AVAC** (PDF + enlace) |
+| **Dom 20, 20:00–22:00** | **Colchón.** Solo correcciones de último minuto | | |
+
+**Puntos de control (si uno falla, se avisa al grupo en ese momento):** vie 22:00 `SimuladorJornada` y `Acumulador` en `main` · sáb 13:00 integración 1 · sáb 18:00 congelar código · sáb 23:00 CSV de 18 filas · dom 14:00 capítulos escritos · dom 20:00 entregado.
+
+### Plan de recorte si vamos tarde (en este orden)
+
+Lo que **no se recorta nunca** (es lo que la rúbrica pesa): simulación correcta, multiproceso con cancelación y cierre, las 4 validaciones, las 18 corridas con CSV y el informe con las 6 preguntas.
+
+1. La tabla de comparación de la GUI se reduce a «último secuencial y último multiproceso», sin decoraciones.
+2. Las gráficas pasan de 3 a 1 (tiempos); S y E quedan solo en tabla.
+3. Las capturas se reducen a: en curso, resultado con comparación, cancelada y un error.
+4. El simulacro de defensa se hace en 30 minutos.
+5. La GUI no recibe mejoras estéticas (la guía dice que puede ser sencilla).
+
+### Cosas que hay que resolver **hoy** (si no, bloquean todo)
+
+- [ ] Invitar a Michael y Andrés como colaboradores del repo (lo hace Jordy; faltan sus usuarios de GitHub).
+- [ ] Acordar la **versión de Python** de los tres (p. ej. 3.12) y escribirla en el README; sin eso, la misma semilla podría dar otros resultados.
+- [ ] Michael y Andrés leen `PLAN.md` (§3 a §6 y su bloque) y confirman el reparto.
+- [ ] Preguntar al ing. León si el trío entrega una sola AVAC y si el repo puede quedar privado con invitación.
+- [ ] Todos confirman que `tkinter` funciona (`python -m tkinter`).
 
 ## 12. Flujo de trabajo con git
 
-1. `git clone` y una rama por bloque (`bloque-1-modelo`, `bloque-2-multiproceso`, `bloque-3-gui-experimentos`).
+1. `git clone` y una rama por bloque (`bloque-1-modelo`, `bloque-2-multiproceso`, `bloque-3-gui-reproducibilidad`).
 2. Antes del Pull Request hacia `main`: `pytest` pasa y `python -m distribucion …` corre. No cambiar firmas sin avisar al grupo (`test_firmas.py` lo detecta).
 3. Commits convencionales (`feat:`, `fix:`, `test:`, `docs:`) **sin** `Co-Authored-By` ni menciones a Claude: solo los nombres de ustedes.
-4. Otro integrante revisa cada PR (revisión cruzada) antes de mergear.
+4. Revisión cruzada **en anillo**: Michael revisa a Andrés, Andrés a Jordy, Jordy a Michael. Nadie mergea su propio PR.
 5. Las 18 mediciones finales se corren **una sola vez, en un solo equipo**; el hash del commit medido va en el CSV y en el informe.
 6. El commit evaluado se etiqueta `entrega` y su hash va en el informe. Al terminar, el repositorio debe ser accesible para el docente (cambiar de privado a público o invitarlo).
 
@@ -419,6 +471,7 @@ una semilla que dependa del PID/trabajador/lote · constantes duplicadas de ruta
 
 ## 14. Lista final de entrega y autoevaluación con la rúbrica
 
+**Evidencia de cada integrante:** tres personas con commits propios, un PR revisado por otro, un capítulo propio y un aporte explicado en la tabla de contribuciones del informe.
 **Repositorio GitHub:** código completo · JSON del caso · dependencias (`requirements.txt`) · README con instalación y ejecución desde terminal · instrucciones de pruebas · CSV de las 18 corridas · capturas de la GUI · identificar el commit evaluado.
 **Informe PDF:** integrantes · descripción del modelo · diagrama de clases · flujo de procesos y mensajes · entorno (SO, CPU, RAM, versiones) · validaciones · tabla y gráfica de tiempos · indicadores empresariales · análisis (6 preguntas) ·
 conclusiones (sustentar el diagnóstico de la distribución y el comportamiento del paralelismo con resultados y supuestos) · recomendaciones útiles · contribución de cada integrante.
@@ -429,8 +482,8 @@ conclusiones (sustentar el diagnóstico de la distribución y el comportamiento 
 | Corrección de la simulación (20 %) | Rutas, tiempos, sorteos, puntualidad, costos y validación correctos | Michael | ☐ |
 | Multiprocessing y cierre (35 %) | `Process`, ambas `Queue` y `Event`; lotes correctos; cancelación, errores y cierre verificados | Jordy | ☐ |
 | GUI (15 %) | Entradas validadas, controles, progreso, resultados y cancelación **sin congelarse** | Andrés | ☐ |
-| Experimentos y análisis (20 %) | 18 registros, comparación reproducible, métricas correctas, análisis técnico y empresarial | Andrés (+ datos de todos) | ☐ |
-| Diseño y reproducibilidad (10 %) | Clases con responsabilidades justificadas, componentes separados, lógica reutilizable, diagrama y ejecución documentada | Michael + Andrés | ☐ |
+| Experimentos y análisis (20 %) | 18 registros, comparación reproducible, métricas correctas, análisis técnico y empresarial | Michael | ☐ |
+| Diseño y reproducibilidad (10 %) | Clases con responsabilidades justificadas, componentes separados, lógica reutilizable, diagrama y ejecución documentada | Michael (diseño) + Andrés (reproducibilidad) | ☐ |
 
 Recomendaciones de la guía que se aplican: empezar con pocas jornadas, validar antes de medir, consultar colas sin bloquear la interfaz y reservar tiempo para probar cancelación y cierre.
 
@@ -443,3 +496,20 @@ Recomendaciones de la guía que se aplican: empezar con pocas jornadas, validar 
 - **¿Por qué se cancela entre jornadas y no a mitad?** Porque una jornada a medias no es un resultado válido; así el acumulado siempre contiene solo escenarios completos.
 - **¿Por qué `sondear()` sin bloqueo?** La GUI corre en el hilo principal; bloquearse en `get()` congelaría la ventana.
 - **¿Por qué la aceleración puede ser < 1?** Crear procesos y mover datos tiene un costo fijo; si el cómputo por día es mínimo, esa sobrecarga domina (Amdahl). Es una conclusión, no una falla.
+
+## 16. Para la defensa (los tres, individual)
+
+Aunque en esta práctica no hay exposición, el docente puede preguntar a cualquiera.
+Los tres tienen que poder explicar, **aunque no lo hayan programado**:
+
+1. Por qué cada día es independiente y qué hace la semilla `semilla_base + id_dia`; por qué el orden de sorteos es fijo.
+2. El recorrido de una corrida multiproceso: principal → lotes → `cola_tareas` → trabajador → acumulador → `cola_resultados` → consolidación → indicadores.
+3. Por qué el trabajador acumula local y manda un resultado por lote.
+4. Cómo se cancela sin `terminate()`: evento cooperativo entre jornadas, jornadas completas, drenar tareas.
+5. Por qué el `join()` va después de recibir todos los resultados y qué pasaría si va antes.
+6. Cómo la GUI no se congela (`after` + `get_nowait`) y por qué solo el proceso principal toca widgets.
+7. Cómo se garantiza que secuencial y multiproceso dan **lo mismo** (enteros, rangos, pruebas V04–V06).
+8. Por qué la aceleración puede ser menor que 1 con 10 000 días y qué mide la eficiencia.
+9. Qué responde el modelo sobre el 95 % y qué limitaciones tiene (§9, pregunta 1).
+
+Cada uno escribe 5 preguntas de estos puntos sobre su propio bloque y se las hace a los otros dos (simulacro del domingo).
