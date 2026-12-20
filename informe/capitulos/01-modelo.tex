@@ -14,9 +14,9 @@ Supuestos del modelo: todo cabe en el vehículo, no hay reposición, descansos n
 
 \subsection{Reglas de una jornada}
 
-Una jornada es un escenario independiente. Se simula con su propio generador \texttt{random.Random(semilla\_base + id\_dia)}, que no depende del
+{\sloppy Una jornada es un escenario independiente. Se simula con su propio generador \texttt{random.Random(semilla\_base} \texttt{+ id\_dia)}, que no depende del
 proceso, del trabajador ni del lote. Para cada vehículo, en el orden del JSON (primero V1, luego V2), el reloj arranca en 480 y por cada parada se
-sortea, siempre y en este orden:
+sortea, siempre y en este orden:\par}
 
 \begin{enumerate}
   \item viaje: \texttt{randint(viaje\_min, viaje\_max)} del tramo;
@@ -73,7 +73,8 @@ Meta del 95 \% & no se cumple \\
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{p{3.6cm}p{6.2cm}p{4.6cm}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{4.6cm}p{6.3cm}p{3.9cm}@{}}
 \toprule
 Clase & Responsabilidad & No hace \\
 \midrule
