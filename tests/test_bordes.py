@@ -1,6 +1,7 @@
 """Validación 4 (Jordy): probabilidades extremas, cancelación, errores, entrada inválida y cierre."""
 import json
 import multiprocessing
+import threading
 import time
 from threading import Event
 
@@ -65,7 +66,9 @@ def test_cancelar_a_mitad_deja_estado_cancelada_y_jornadas_completas(caso):
     c = CoordinadorMultiproceso(config)
     c.iniciar()
     try:
+        limite = time.monotonic() + PLAZO_S
         while c.sondear().dias_completados == 0:  # esperar a que los trabajadores estén produciendo
+            assert time.monotonic() < limite, "los trabajadores no produjeron nada"
             c.esperar()
         c.cancelar()
         estado = esperar_estado(c, {CANCELADA, COMPLETADA})
@@ -81,11 +84,15 @@ def test_cancelar_a_mitad_deja_estado_cancelada_y_jornadas_completas(caso):
 
 
 def test_cancelar_desde_ejecutar_multiproceso_devuelve_lo_completado(caso):
+    """La señal de cancelación sale de otro hilo de la prueba (como el botón de la GUI)."""
     cancelar = Event()
-    config = caso.con(dias=400_000, tamano_lote=100, trabajadores=2)
-    import threading
-    threading.Timer(0.8, cancelar.set).start()
-    acumulado = ejecutar_multiproceso(config, cancelar)
+    config = caso.con(dias=2_000_000, tamano_lote=100, trabajadores=2)  # ≈ 12 s en un núcleo: no termina sola
+    disparador = threading.Timer(0.5, cancelar.set)
+    disparador.start()
+    try:
+        acumulado = ejecutar_multiproceso(config, cancelar)
+    finally:
+        disparador.cancel()
     assert acumulado.jornadas < config.dias
     assert acumulado.entregas == 12 * acumulado.jornadas
     assert multiprocessing.active_children() == []
@@ -160,3 +167,38 @@ def test_cerrar_con_trabajadores_vivos_no_deja_procesos(caso):
 def test_no_quedan_procesos_vivos_tras_completar(caso, trabajadores):
     ejecutar_multiproceso(caso.con(dias=2_000, trabajadores=trabajadores))
     assert multiprocessing.active_children() == []
+
+
+def test_sondeo_con_tope_pequeno_no_declara_proceso_caido(caso, monkeypatch):
+    """Si el tope por sondeo corta la lectura antes del FIN de un trabajador ya terminado, no es un fallo."""
+    monkeypatch.setattr(modulo, "MENSAJES_POR_SONDEO", 2)
+    config = caso.con(dias=3_000, tamano_lote=10, trabajadores=2)
+    c = CoordinadorMultiproceso(config)
+    c.iniciar()
+    try:
+        estado = esperar_estado(c, {COMPLETADA, ERROR, CANCELADA})
+    finally:
+        c.cerrar()
+    assert estado.estado == COMPLETADA, estado.mensaje_error
+    assert c.acumulador.rangos == [(0, config.dias)]
+
+
+def test_gui_lenta_que_sondea_tarde_completa_sin_error(caso):
+    """Los resultados se acumulan mientras nadie sondea (los trabajadores esperan en el pipe lleno)."""
+    config = caso.con(dias=30_000, tamano_lote=10, trabajadores=2)
+    c = CoordinadorMultiproceso(config)
+    c.iniciar()
+    try:
+        time.sleep(1.5)
+        estado = esperar_estado(c, {COMPLETADA, ERROR, CANCELADA})
+    finally:
+        c.cerrar()
+    assert estado.estado == COMPLETADA, estado.mensaje_error
+    assert c.acumulador.rangos == [(0, config.dias)]
+
+
+def test_json_con_codificacion_invalida_lanza_error_configuracion(tmp_path):
+    archivo = tmp_path / "latin1.json"
+    archivo.write_bytes('{"descripcion": "Cuenca ñ"}'.encode("latin-1"))
+    with pytest.raises(ErrorConfiguracion):
+        cargar_caso(str(archivo))

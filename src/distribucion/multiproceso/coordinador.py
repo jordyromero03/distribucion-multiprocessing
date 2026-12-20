@@ -97,12 +97,15 @@ class CoordinadorMultiproceso:
         if self.estado == EJECUTANDO:
             # foto previa: un proceso muerto ya dejó todos sus mensajes en la cola antes de morir
             muertos = [p for p in self._procesos if p.exitcode is not None]
-            self._vaciar_resultados()
+            vaciada = self._vaciar_resultados(MENSAJES_POR_SONDEO)
+            if not vaciada and any(p.pid not in self._finalizados for p in muertos):
+                self._vaciar_resultados(None)  # no declarar caído a quien tiene su FIN aún sin leer
             self._revisar_muertos(muertos)
             self._evaluar_fin()
         return self._foto()
 
     def cancelar(self) -> None:
+        """Pide detener el despacho; la cancelación llega al estado «cancelada» solo si faltaban días."""
         if self.estado == EJECUTANDO:
             self._cancelado = True
             self._evento.set()
@@ -143,13 +146,17 @@ class CoordinadorMultiproceso:
             except (queue.Empty, OSError, ValueError):
                 return
 
-    def _vaciar_resultados(self) -> None:
-        for _ in range(MENSAJES_POR_SONDEO):
+    def _vaciar_resultados(self, tope: Optional[int]) -> bool:
+        """Consume mensajes sin bloquear; True si la cola quedó vacía, False si se cortó por el tope."""
+        leidos = 0
+        while tope is None or leidos < tope:
             try:
                 mensaje = self._resultados.get_nowait()
             except queue.Empty:
-                return
+                return True
             self._procesar(mensaje)
+            leidos += 1
+        return False
 
     def _procesar(self, mensaje: tuple) -> None:
         tipo = mensaje[0]
@@ -159,7 +166,7 @@ class CoordinadorMultiproceso:
             self._finalizados.add(mensaje[1])
         elif tipo == mensajes.ERROR:
             _, pid, lote_id, texto = mensaje
-            self._fallar(f"Trabajador {pid} falló en el lote {lote_id}:\n{texto}")
+            self._fallar(f"Trabajador {pid} falló en el lote {lote_id}:\n{texto}", causa_raiz=True)
 
     def _consolidar(self, lote_id: int, pid: int, dia_inicio: int, dias_hechos: int, datos: dict) -> None:
         dia_fin = dia_inicio + dias_hechos
@@ -181,8 +188,8 @@ class CoordinadorMultiproceso:
                 self._fallar(f"El proceso {proceso.pid} terminó sin avisar (código de salida {proceso.exitcode}).")
                 return
 
-    def _fallar(self, texto: str) -> None:
-        if self.estado == ERROR:
+    def _fallar(self, texto: str, causa_raiz: bool = False) -> None:
+        if self.estado == ERROR and not causa_raiz:  # el traceback del trabajador reemplaza al aviso genérico
             return
         self.estado, self.mensaje_error = ERROR, texto
         self._evento.set()  # que los demás trabajadores dejen de gastar CPU
@@ -202,8 +209,8 @@ class CoordinadorMultiproceso:
 def ejecutar_multiproceso(config: ConfiguracionCaso, cancelar: Optional[Event] = None) -> Acumulador:
     """Versión sin GUI: ciclo sobre sondear(); si `cancelar` se activa, cancela y devuelve lo completado."""
     coordinador = CoordinadorMultiproceso(config)
-    coordinador.iniciar()
     try:
+        coordinador.iniciar()
         while True:
             if cancelar is not None and cancelar.is_set():
                 coordinador.cancelar()

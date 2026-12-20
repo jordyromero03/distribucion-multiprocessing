@@ -166,6 +166,8 @@ def cargar_caso(ruta: str) -> ConfiguracionCaso:
         raise ErrorConfiguracion(f"No existe el archivo del caso: {ruta}") from None
     except json.JSONDecodeError as error:
         raise ErrorConfiguracion(f"El archivo del caso no es JSON válido (línea {error.lineno}).") from None
+    except UnicodeDecodeError:
+        raise ErrorConfiguracion("El archivo del caso no está en UTF-8.") from None
     except OSError as error:
         raise ErrorConfiguracion(f"No se pudo leer el archivo del caso: {error}") from None
     config = ConfiguracionCaso.desde_dict(datos)

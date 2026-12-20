@@ -28,7 +28,7 @@ def _commit_actual() -> str:
         salida = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True,
                                 text=True, check=True, cwd=Path(__file__).resolve().parent)
         sucio = subprocess.run(["git", "status", "--porcelain", "--", "src"], capture_output=True,
-                               text=True, cwd=Path(__file__).resolve().parent).stdout.strip()
+                               text=True, check=True, cwd=Path(__file__).resolve().parent).stdout.strip()
         return salida.stdout.strip() + ("-modificado" if sucio else "")
     except (OSError, subprocess.CalledProcessError):
         return "desconocido"
