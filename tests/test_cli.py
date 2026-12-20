@@ -14,6 +14,20 @@ from distribucion.__main__ import main
 RAIZ = Path(__file__).resolve().parents[1]
 
 
+def grupo_vacio(grupo, plazo=5.0):
+    """El resource_tracker sale justo después del principal; mientras tanto macOS responde EPERM."""
+    limite = time.monotonic() + plazo
+    while time.monotonic() < limite:
+        try:
+            os.killpg(grupo, 0)
+        except ProcessLookupError:
+            return True
+        except PermissionError:
+            pass
+        time.sleep(0.05)
+    return False
+
+
 def _sin_tiempo_ni_modo(texto):
     ignorar = ("Tiempo", "Modo", "Trabajadores", "Días por lote")
     return [linea for linea in texto.splitlines() if not linea.startswith(ignorar)]
@@ -90,5 +104,4 @@ def test_ctrl_c_muestra_lo_completado_y_cierra(modo, tmp_path):
             os.killpg(proceso.pid, signal.SIGKILL)
     assert proceso.returncode == 130, errores
     assert "cancelada" in salida and "no se evalúa" in salida and errores == ""
-    with pytest.raises(ProcessLookupError):  # no queda nadie en el grupo
-        os.killpg(proceso.pid, 0)
+    assert grupo_vacio(proceso.pid), "quedaron procesos del grupo vivos"

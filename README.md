@@ -9,8 +9,8 @@ Equipo: Michael Lata, Jordy Romero, Andrés Morocho. El reparto está en [PLAN.m
 
 ## Requisitos
 
-- **Python 3.10 o superior con Tkinter.** Probado con 3.13.18 (macOS, Tk 9.1) y 3.14.10 (Linux, Tk 8.6): con la misma semilla dan los mismos indicadores.
-- Bibliotecas de `requirements.txt`: `pytest` (pruebas), `matplotlib` (gráficas) y `psutil` (datos del equipo). La simulación y la ventana solo usan la biblioteca estándar.
+- **Python 3.11 o superior con Tkinter.** Probado con 3.13.18 (macOS, Tk 9.1) y 3.14.10 (Linux, Tk 8.6): con la misma semilla dan los mismos indicadores. Para comparar tiempos, usar siempre la misma versión.
+- Bibliotecas de `requirements.txt`, con versión exacta: `pytest` 9.2.0 (pruebas), `matplotlib` 3.11.2 (gráficas) y `psutil` 7.2.2 (datos del equipo). La simulación y la ventana solo usan la biblioteca estándar.
 
 Comprobar Tkinter con `python3 -m tkinter` (debe abrir una ventana pequeña). Si falta:
 
@@ -67,15 +67,22 @@ La tabla de validaciones está en [docs/VALIDACION.md](docs/VALIDACION.md), la s
 
 ## Repetir los experimentos
 
-Son 18 corridas: 10 000 y 100 000 días, tres modos y tres repeticiones. Conviene cerrar los programas pesados y enchufar la laptop.
+Son 18 corridas: 10 000 y 100 000 días, tres modos y tres repeticiones. La guía pide medir la **aplicación con GUI**: `--gui` abre la ventana y hace
+las corridas con sus campos y botones, una a la vez. Conviene cerrar los programas pesados, enchufar la laptop y no usar el equipo mientras mide (cerca de un minuto).
 
 ```bash
-python -m distribucion experimentos --salida mis_resultados/mediciones.csv
+python -m distribucion experimentos --gui --salida mis_resultados/mediciones.csv
 python scripts/graficas.py mis_resultados/mediciones.csv
 ```
 
-La primera orden escribe el CSV y `equipo.txt`; la segunda, las tablas y gráficas en la misma carpeta. Los resultados del informe están en `resultados/`;
-la orden no reemplaza un CSV existente salvo que se agregue `--forzar`.
+La primera orden escribe el CSV y `equipo.txt`; la segunda, las tablas y gráficas en la misma carpeta. Sin `--gui` se mide sin ventana.
+La orden no reemplaza un CSV existente salvo que se agregue `--forzar`.
+
+| Carpeta | Medición |
+|---|---|
+| `resultados/` | **Oficial del informe**: con GUI, Apple M1, macOS, Python 3.13.18, commit `9d12c1c` |
+| `resultados/sin_gui_m1/` | Referencia sin GUI en el mismo equipo, para separar el costo de la ventana |
+| `resultados/sin_gui/` | Primera serie sin GUI (Michael): Intel i7-13650HX, Linux, Python 3.14.10, commit `d5fceb3` |
 
 ## Informe
 
@@ -92,7 +99,7 @@ También compila con `latexmk -pdf informe.tex`. El resultado es `informe/inform
 | `src/distribucion/configuracion.py`, `modelo.py`, `simulador.py`, `resultados.py` | Caso, reglas de una jornada, acumulador e indicadores |
 | `src/distribucion/secuencial.py` | Referencia secuencial por bloques |
 | `src/distribucion/multiproceso/` | Lotes, trabajador y coordinador (`Process`, `Queue`, `Event`) |
-| `src/distribucion/gui/` | Ventana (`app.py`) y lógica del formulario sin widgets (`formulario.py`) |
+| `src/distribucion/gui/` | Ventana (`app.py`), formulario sin widgets (`formulario.py`), medición con GUI (`mediciones.py`) y App Nap de macOS (`macos.py`) |
 | `src/distribucion/limites.py`, `arranque.py`, `presentacion.py` | Topes, arranque del multiproceso y textos comunes a la GUI y la terminal |
 | `src/distribucion/experimentos.py`, `scripts/` | Mediciones y gráficas |
 | `tests/` | Pruebas automáticas |

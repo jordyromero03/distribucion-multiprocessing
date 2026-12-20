@@ -22,6 +22,20 @@ MODOS = (SECUENCIAL, MULTIPROCESO)
 FINALES = {"completada", "cancelada"}
 
 
+def grupo_vacio(grupo, plazo=5.0):
+    """El resource_tracker sale justo después del principal; mientras tanto macOS responde EPERM."""
+    limite = time.monotonic() + plazo
+    while time.monotonic() < limite:
+        try:
+            os.killpg(grupo, 0)
+        except ProcessLookupError:
+            return True
+        except PermissionError:
+            pass
+        time.sleep(0.05)
+    return False
+
+
 def clic(app, boton):
     """Clic de ratón sobre el centro del botón; a diferencia de invoke(), pasa por los eventos de Tk."""
     app.raiz.update()
@@ -458,5 +472,4 @@ def test_ctrl_c_con_la_ventana_abierta(tmp_path, corriendo):
         proceso.communicate()
         pytest.fail("Ctrl+C no cierra la ventana")
     assert errores == ""
-    with pytest.raises(ProcessLookupError):  # tampoco quedan trabajadores
-        os.killpg(proceso.pid, 0)
+    assert grupo_vacio(proceso.pid), "quedaron procesos del grupo vivos"

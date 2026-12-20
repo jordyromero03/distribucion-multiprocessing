@@ -1,5 +1,5 @@
 \section{Flujo de procesos y mensajes}\label{sec:multiproceso}
-% Autor: Jordy Romero.
+% Autor: Jordy Romero. Ajustes del despacho, del evento y de los códigos de salida: Andrés Morocho.
 
 \subsection{Qué se paraleliza y cómo se reparte}
 
@@ -34,7 +34,8 @@ El trabajador acumula localmente en un \texttt{Acumulador} (todo enteros) y devu
 la serialización una vez por lote. La configuración viaja una sola vez, en los argumentos del proceso.
 
 \begin{enumerate}
-  \item El principal parte $[0, N)$ en lotes, los encola, encola un centinela por trabajador y arranca los procesos.
+  \item El principal parte $[0, N)$ en lotes, arranca los procesos y envía los lotes por tandas: mantiene en la cola como máximo 10\,000 pendientes
+        y la recarga en cada sondeo. Con el último lote envía un centinela por trabajador.
   \item Cada trabajador toma lotes hasta recibir su centinela. Por cada lote simula día a día y devuelve su acumulador.
   \item El principal consulta la cola de resultados \emph{mientras} los procesos trabajan (\texttt{get\_nowait}) y consolida: suma acumuladores
         y registra el rango de días de cada resultado.
@@ -50,7 +51,7 @@ coincide \emph{exactamente} con el secuencial.
 
 \subsection{Cancelación, errores y cierre}
 
-\paragraph{Cancelación.} \texttt{cancelar()} activa el evento. Cada trabajador lo consulta antes de cada jornada, nunca a media jornada; al verlo devuelve lo
+\paragraph{Cancelación.} \texttt{cancelar()} deja de enviar lotes, activa el evento y envía los centinelas, para que ningún trabajador quede esperando una tarea. Cada trabajador lo consulta antes de cada jornada, nunca a media jornada; al verlo devuelve lo
 que sí completó del lote en curso, deja de tomar lotes y envía \texttt{FIN}. El principal consolida solo jornadas completas y el estado final es \emph{cancelada} con la
 cantidad de días efectivamente completados. Esos resultados no se usan para decidir la meta del 95\% ni para calcular aceleración.
 Si la cancelación llega cuando ya estaban todos los días, el estado es \emph{completada}.
@@ -60,9 +61,15 @@ Si un proceso muere sin avisar (por ejemplo \texttt{os.\_exit} o una señal), \t
 el estado pasa a \emph{error} con el PID y el código de salida. No se reintentan tareas. Para evitar falsos positivos, la lista de procesos muertos se toma
 \emph{antes} de vaciar la cola, y si el tope de mensajes por sondeo corta la lectura se sigue vaciando antes de declarar un fallo.
 
-\paragraph{Cierre.} \texttt{cerrar()} activa el evento, vacía la cola de resultados mientras espera con \texttt{join(timeout)} (un \texttt{join} con datos sin leer puede bloquearse
+\paragraph{Cierre.} \texttt{cerrar()} detiene el despacho, vacía la cola de resultados mientras espera con \texttt{join(timeout)} (un \texttt{join} con datos sin leer puede bloquearse
 para siempre), usa \texttt{terminate()} solo como último recurso, vacía los lotes que nunca se despacharon y cierra las colas. Al terminar,
 \texttt{multiprocessing.active\_children()} queda vacío; las pruebas lo verifican tras completar, cancelar, fallar y cerrar con trabajadores vivos.
+
+\paragraph{Ajustes hechos al probar con la GUI.} Tres situaciones obligaron a cambiar el coordinador original. (1) En macOS una \texttt{Queue}
+admite 32\,767 mensajes pendientes, así que encolar de una vez 50\,000 lotes bloqueaba \texttt{put()}; de ahí el envío por tandas, que además evita que el
+despacho congele la ventana. (2) Si un trabajador muere por una señal (\texttt{kill -9}) mientras consulta \texttt{is\_set()}, deja tomado el candado
+interno del \texttt{Event} y \texttt{set()} esperaría para siempre. Por eso el principal marca la bandera del evento sin tomar ese candado: nadie hace \texttt{wait()} sobre el evento
+y los trabajadores solo consultan \texttt{is\_set()}. (3) Al cerrar se revisan los códigos de salida, y una corrida con algún código distinto de 0 no se informa como completa.
 
 \subsection{Evidencia de validación}
 
@@ -93,5 +100,5 @@ como única señal de fin. (4) Los errores llegan por mensaje y las salidas ines
 (6) \texttt{terminate()} es el último recurso, no la vía normal.
 
 \textbf{Aporte a la pregunta 4 (costos del paralelismo):} crear procesos con \emph{spawn} tiene un costo fijo (arrancar un intérprete y reimportar los módulos),
-a eso se suman la serialización de cada acumulador y la consolidación en el principal. Cuando el cálculo útil es muy corto (10\,000 días tardan alrededor de 0,13 s en secuencial),
+a eso se suman la serialización de cada acumulador y la consolidación en el principal. Cuando el cálculo útil es muy corto (10\,000 días tardan alrededor de 0,2\,s en secuencial),
 ese costo domina y la aceleración puede quedar por debajo de 1; con más trabajo (100\,000 días) se amortiza. Los números medidos están en el capítulo de experimentos.

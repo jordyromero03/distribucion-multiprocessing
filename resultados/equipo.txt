@@ -1,0 +1,12 @@
+Fecha: 2026-12-20 15:56:11 -0500
+SO: Darwin 27.2.0 (macOS-27.2.1-arm64-arm-64bit-Mach-O)
+CPU: Apple M1
+Núcleos físicos: 8
+Núcleos lógicos: 8
+RAM: 8.0 GiB
+Python: 3.13.18 (CPython)
+Tk: 9.1.0
+matplotlib: 3.11.2
+Método de inicio de procesos: spawn (multiprocessing.get_context('spawn'))
+Medición: aplicación con GUI, `python -m distribucion experimentos --gui`. El progreso se redibuja como máximo cada 50 ms en todos los modos; multiproceso consulta la cola cada 20 ms y secuencial calcula en bloques de 30 ms. El tiempo excluye leer el JSON, escribir el CSV y mostrar los resultados.
+Commit medido: 9d12c1c

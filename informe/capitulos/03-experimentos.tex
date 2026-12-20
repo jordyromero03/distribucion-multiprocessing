@@ -1,16 +1,27 @@
 \section{Experimentos y análisis}\label{sec:experimentos}
-% Autor: Michael Lata.
+% Autores: Michael Lata (diseño de las corridas, arnés, métricas, gráficas y primera medición sin GUI) y Andrés Morocho (medición con GUI).
 
 \subsection{Diseño de las corridas}
 
 Se hicieron 18 corridas completas: $N = 10\,000$ y $N = 100\,000$ días, cada una en secuencial, multiproceso con 1 trabajador y multiproceso con
 2 trabajadores, tres repeticiones por modo. Parámetros fijos: semilla 2026, lote 100, $p = 0{,}10$, demora 20 min y el JSON original.
-Se corrieron sin GUI llamando a \texttt{ejecutar\_experimentos} (lo mismo que hace \texttt{python -m distribucion experimentos}), una configuración a la vez, en el mismo equipo, enchufado, en perfil de alto rendimiento y con Ollama y demás programas pesados detenidos.
-Los datos crudos están en \texttt{resultados/mediciones.csv} y la tabla y gráficas salen solas de ese archivo con \texttt{scripts/graficas.py}.
+
+La guía pide que la medición corresponda a la \emph{aplicación con GUI}. Por eso las 18 corridas oficiales se hicieron con
+\texttt{python -m distribucion experimentos --gui}: abre la ventana real, escribe los parámetros en los mismos campos que usa una persona,
+pulsa el botón del modo y espera el resultado antes de pasar a la siguiente corrida. Se midió una configuración a la vez, en el mismo equipo, enchufado
+y sin otros programas pesados.
+
+\textbf{Frecuencia de actualización, igual en todas las corridas.} El progreso se redibuja como máximo cada 50\,ms. En multiproceso, la ventana consulta
+la cola de resultados cada 20\,ms; en secuencial, calcula bloques de unos 30\,ms y devuelve el control a Tk entre bloques. Con 100\,000 días son unas
+20 actualizaciones por segundo de corrida.
 
 \textbf{Qué entra en el tiempo} (\texttt{time.perf\_counter()}): en multiproceso, desde antes de crear los procesos y despachar los lotes hasta después
 de recibir y consolidar todos los resultados y cerrar procesos y colas; en secuencial, la preparación, el cálculo y la consolidación equivalentes.
-\textbf{Qué no entra}: leer el JSON, escribir el CSV, las gráficas y la presentación.
+En ambos modos entran también los turnos de la ventana que ocurren mientras se calcula. \textbf{Qué no entra}: leer el JSON, escribir el CSV,
+dibujar la tabla final de resultados y las gráficas.
+
+Los datos crudos están en \texttt{resultados/mediciones.csv}. La tabla y las gráficas se generan a partir de ese archivo con \texttt{scripts/graficas.py}, que antes verifica
+que las 18 corridas estén completas y que los indicadores coincidan entre modos.
 
 \subsection{Entorno}
 
@@ -18,12 +29,12 @@ de recibir y consolidar todos los resultados y cerrar procesos y colas; en secue
 \centering
 \begin{tabular}{ll}
 \toprule
-SO & Linux 7.3.8 (CachyOS) \\
-CPU & Intel Core i7-13650HX (14 núcleos físicos, 20 lógicos) \\
-RAM & 15,2 GiB \\
-Python / Tk & 3.14.10 / 8.6 \\
+SO & macOS 27.2.1 (Darwin 27.2.0, arm64) \\
+CPU & Apple M1 (8 núcleos: 4 de rendimiento y 4 de eficiencia; 8 lógicos) \\
+RAM & 8 GiB \\
+Python / Tk & 3.13.18 / 9.1.0 \\
 Inicio de procesos & \texttt{spawn} \\
-Commit medido & \texttt{d5fceb3} (\texttt{main}, 20/12/2026 12:42) \\
+Commit medido & \texttt{9d12c1c} \\
 \bottomrule
 \end{tabular}
 \caption{Equipo de medición (\texttt{resultados/equipo.txt}).}
@@ -33,51 +44,72 @@ Commit medido & \texttt{d5fceb3} (\texttt{main}, 20/12/2026 12:42) \\
 
 \begin{table}[H]
 \centering
-\small
-\IfFileExists{../resultados/metricas.tex}{\input{../resultados/metricas.tex}}{\textit{(pendiente: generar con scripts/graficas.py tras las mediciones)}}
-\caption{Tiempos (promedio, mínimo y máximo de 3 repeticiones), rendimiento $N/T$, aceleración $S = T_s/T_p$ y eficiencia $E = S/p$.}
+\resizebox{\linewidth}{!}{\input{../resultados/metricas.tex}}
+\caption{Tiempos de las tres repeticiones, promedio, mínimo y máximo; rendimiento $N/\bar T$, aceleración $S = T_s/T_p$ y eficiencia $E = S/p$. Medición con GUI.}
 \end{table}
 
 \begin{figure}[H]
 \centering
-\figopt[width=\linewidth]{../resultados/tiempos.png}
-\caption{Tiempo de ejecución por modo y tamaño.}
+\includegraphics[width=\linewidth]{../resultados/tiempos.png}
+\caption{Tiempo de ejecución por modo y tamaño, con GUI (barras: mínimo y máximo de 3 repeticiones).}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\figopt[width=0.49\linewidth]{../resultados/aceleracion.png}
-\figopt[width=0.49\linewidth]{../resultados/eficiencia.png}
-\caption{Aceleración y eficiencia con 1 y 2 trabajadores.}
+\includegraphics[width=0.49\linewidth]{../resultados/aceleracion.png}
+\includegraphics[width=0.49\linewidth]{../resultados/eficiencia.png}
+\caption{Aceleración y eficiencia con 1 y 2 trabajadores, con GUI.}
 \end{figure}
 
-Los indicadores de negocio son idénticos en las 18 filas del mismo tamaño (el script lo verifica antes de graficar), lo que confirma la equivalencia
-también a escala de las corridas medidas.
+Los indicadores de negocio son idénticos en las corridas del mismo tamaño (98,68\,\% y 85,00\,\% con 10\,000 días; 98,67\,\% y 84,84\,\% con 100\,000),
+lo que confirma la equivalencia también en las corridas medidas.
+
+\textbf{Medición sin GUI, como referencia.} Para separar el costo de la ventana, se repitieron las 18 corridas sin ventana en el mismo Mac
+(\texttt{resultados/sin\_gui\_m1/}). Antes, Michael las había medido sin ventana en otro equipo, Intel Core i7-13650HX con Linux y Python 3.14
+(\texttt{resultados/sin\_gui/}). Esas dos series no se mezclan con la oficial.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Medición & $T_s$ 100\,000 (s) & $T_p$ 2 trab. (s) & $S$ (100\,000) & $E$ (100\,000) & $S$ (10\,000) \\
+\midrule
+Con GUI, Apple M1 (oficial) & 1,859 & 1,046 & 1,78 & 0,89 & 1,12 \\
+Sin GUI, Apple M1 & 1,651 & 0,998 & 1,65 & 0,83 & 1,08 \\
+Sin GUI, Intel i7, Linux (Michael) & 0,986 & 0,580 & 1,70 & 0,85 & 0,96 \\
+\bottomrule
+\end{tabular}
+\caption{Promedios de 3 repeticiones con 2 trabajadores en las tres series.}
+\end{table}
 
 \subsection{Pregunta 4: tiempo, rendimiento, aceleración y eficiencia}
 
-\textbf{Con 10\,000 días el paralelismo no compensa.} El secuencial tarda 0,099\,s. Con 1 trabajador sube a 0,151\,s ($S = 0{,}66$) y con 2
-queda en 0,103\,s ($S = 0{,}96$): dos procesos apenas igualan al secuencial. El trabajo útil es demasiado poco (unos 10\,µs por jornada) frente al
-costo fijo de arrancar procesos con \texttt{spawn}, que en este equipo ronda los 0,05\,s: es la diferencia entre multiproceso con 1 trabajador y
-secuencial, donde el cálculo es el mismo y lo único que se agrega es crear el proceso, importar el módulo, reconstruir la configuración desde el
-\texttt{dict}, pasar 100 lotes por la cola y consolidar. Ese costo se paga entero aunque el problema sea pequeño.
+\textbf{Con 10\,000 días el paralelismo casi no compensa.} El secuencial tarda 0,203\,s. Con 1 trabajador sube a 0,278\,s ($S = 0{,}73$) y con 2
+baja a 0,182\,s ($S = 1{,}12$, $E = 0{,}56$): dos procesos apenas superan al secuencial. El trabajo útil es poco (unos 20\,$\mu$s por jornada en este
+equipo) frente al costo fijo de usar procesos. Ese costo se ve al restar el secuencial del multiproceso con 1 trabajador, donde el cálculo es el mismo:
+unos 0,07\,s. Incluye arrancar un intérprete con \texttt{spawn}, importar los módulos, reconstruir la configuración desde el \texttt{dict}, pasar 100 lotes por
+la cola, consolidar y cerrar procesos y colas.
 
-\textbf{Con 100\,000 días sí acelera.} El secuencial tarda 0,986\,s, con 1 trabajador 1,082\,s ($S = 0{,}91$) y con 2 trabajadores 0,580\,s
-($S = 1{,}70$, $E = 0{,}85$). El rendimiento sube de unas 101\,000 jornadas/s a 173\,000 jornadas/s. El costo fijo se mantiene parecido
-(la diferencia entre 1 trabajador y secuencial pasa de 0,05 a 0,10\,s, por los 1\,000 mensajes de lote en vez de 100) pero ahora es menos del 10\,\%
-del total, así que el reparto entre dos procesos se nota.
+\textbf{Con 100\,000 días sí acelera.} El secuencial tarda 1,859\,s, con 1 trabajador 1,933\,s ($S = 0{,}96$) y con 2 trabajadores 1,046\,s
+($S = 1{,}78$, $E = 0{,}89$). El rendimiento sube de 53\,800 a 95\,600 jornadas/s. El costo fijo sigue cerca de 0,07\,s, pero ahora es menos
+del 4\,\% del total, así que el reparto entre dos procesos se nota.
 
-\textbf{Por qué $E < 1$.} Si se ajusta la ley de Amdahl, $S = 1 / (f + (1-f)/p)$, con $S = 1{,}70$ y $p = 2$ sale una fracción no paralelizable
-$f \approx 0{,}18$. No es que una parte del modelo sea secuencial (las jornadas son independientes): esa fracción es la sobrecarga del proceso
-principal, que crea los trabajadores, despacha los lotes, recibe y suma los acumuladores, revisa los rangos y cierra procesos y colas. Con 1 trabajador
-la eficiencia ya es menor que 1 (0,66 y 0,91), lo que mide solo el costo de usar procesos sin ningún beneficio. El lote de 100 días mantiene baja la
-serialización: cada mensaje lleva un acumulador de pocos enteros, no los resultados de cada viaje o descarga.
+\textbf{Por qué $E < 1$.} Ajustando la ley de Amdahl, $S = 1 / (f + (1-f)/p)$ con $S = 1{,}78$ y $p = 2$ da una fracción no paralelizable
+$f \approx 0{,}12$. No es que una parte del modelo sea secuencial, porque las jornadas son independientes: esa fracción es la sobrecarga del proceso
+principal, que crea los trabajadores, despacha los lotes, recibe y suma los acumuladores, revisa los rangos, atiende la ventana y cierra procesos y colas.
+Con 1 trabajador la eficiencia ya es menor que 1 (0,73 y 0,96), y eso mide solo el costo de usar procesos sin ningún beneficio. La serialización se mantiene
+baja porque cada mensaje lleva un acumulador de pocos enteros por lote de 100 días, no los resultados de cada viaje o descarga.
 
-\textbf{Estabilidad.} Las tres repeticiones de cada modo difieren en menos de 5\,ms (barras mín–máx de la figura), así que las diferencias entre modos
-no son ruido. Las mediciones son sin GUI; con la interfaz abierta habría que sumar el costo de actualizar el progreso con \texttt{after}, que no
-entra en estos tiempos.
+\textbf{Gestión de la GUI.} Con la ventana abierta, el secuencial tarda un 13\,\% más que sin ella en el mismo equipo (1,859 contra 1,651\,s): el mismo hilo
+calcula y atiende la ventana, y cada 30\,ms cede el turno para redibujar y procesar eventos. En multiproceso con 2 trabajadores el costo baja al 5\,\%
+(1,046 contra 0,998\,s), porque el cálculo ocurre en otros procesos y el principal solo sondea la cola cada 20\,ms. Por eso la aceleración medida con GUI
+(1,78) es mayor que sin GUI (1,65): la ventana penaliza más al secuencial, que es la referencia. Además, los dos modos mantienen la ventana utilizable: la mayor
+espera entre dos turnos de la ventana fue de 42\,ms en secuencial y 22\,ms en multiproceso (\texttt{resultados/validacion/ventana.txt}).
+
+\textbf{Estabilidad.} Las tres repeticiones de cada modo difieren en menos de 30\,ms (barras mín–máx de la figura). La mayor diferencia es la del
+secuencial con 10\,000 días: la primera corrida, 0,184\,s, salió unos 30\,ms más rápida que las otras dos. Aun así, el orden entre modos no cambia.
 
 \textbf{Conclusión para la empresa y el diseño.} Para estimar el indicador con 10\,000 jornadas no vale la pena paralelizar: el secuencial responde en
-una décima de segundo. El multiproceso conviene cuando la cantidad de escenarios crece (100\,000 o más) o cuando cada jornada sea más costosa de simular
-(más vehículos, más paradas, tráfico correlacionado); ahí el costo fijo de los procesos queda chico frente al cálculo y se acerca más a la
-aceleración ideal.
+dos décimas de segundo. El multiproceso conviene cuando la cantidad de escenarios crece (100\,000 o más) o cuando cada jornada sea más costosa de simular
+(más vehículos, más paradas, tráfico correlacionado); ahí el costo fijo de los procesos queda chico frente al cálculo y la aceleración se acerca a la ideal.
