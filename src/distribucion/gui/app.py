@@ -1,3 +1,5 @@
+import multiprocessing
+import signal
 import sys
 import time
 import tkinter as tk
@@ -5,6 +7,7 @@ import traceback
 from tkinter import ttk
 from typing import Optional
 
+from distribucion.arranque import arrancar
 from distribucion.configuracion import ErrorConfiguracion, cargar_caso
 from distribucion.gui.formulario import (
     CAMPOS, MULTIPROCESO, SECUENCIAL, Corrida, comparar, leer_parametros)
@@ -15,12 +18,16 @@ from distribucion.secuencial import EjecutorSecuencial
 
 LISTO = "listo"
 CANCELANDO = "cancelando"
+CERRANDO = "cerrando procesos"
 
 SONDEO_MS = 20  # con 100 ms la espera pesaría más que el costo de los procesos en corridas cortas
 PAUSA_MS = 1  # devuelve el control a Tk entre bloques de trabajo
 BLOQUE_DIAS = 100
 BLOQUE_S = 0.015  # tiempo máximo de cálculo secuencial entre dos turnos de la ventana
 REFRESCO_S = 0.05  # no redibujar el progreso más de 20 veces por segundo
+ESPERA_FALLO_S = 1.0  # tras un fallo, lo que se espera a los demás trabajadores antes de terminate()
+REVISION_MS = 200  # cada cuánto se mira si hubo Ctrl+C en la terminal
+PIDS_VISIBLES = 8
 ROJO = "#d93025"
 
 
@@ -39,6 +46,7 @@ class AplicacionDistribucion:
         self._lotes = 0  # recibidos hasta el sondeo anterior
         self._inicio = self._ultimo_refresco = 0.0
         self._pendiente: Optional[str] = None  # id del after() en espera
+        self._ctrl_c = self._cerrada = False
 
         self.raiz = tk.Tk()
         self.raiz.title("Distribución urbana: secuencial y multiproceso")
@@ -56,10 +64,23 @@ class AplicacionDistribucion:
         self._actualizar_controles()
 
     def ejecutar(self) -> None:
+        anterior = signal.signal(signal.SIGINT, self._anotar_ctrl_c)
+        self._revisar_ctrl_c()
         try:
             self.raiz.mainloop()
         finally:
+            signal.signal(signal.SIGINT, anterior)
             self._liberar_procesos()
+
+    def _anotar_ctrl_c(self, *_) -> None:
+        self._ctrl_c = True  # se atiende en _revisar_ctrl_c, nunca a mitad de otra operación
+
+    def _revisar_ctrl_c(self) -> None:
+        """Python no atiende señales mientras Tk espera; este turno periódico le da la oportunidad."""
+        if self._ctrl_c:
+            self.cerrar()
+        else:
+            self.raiz.after(REVISION_MS, self._revisar_ctrl_c)
 
     # --- acciones de los botones ---
 
@@ -79,9 +100,10 @@ class AplicacionDistribucion:
 
     def cerrar(self) -> None:
         """Cierre de la ventana: primero se liberan procesos y colas, después se destruye."""
-        if self._pendiente is not None:
-            self.raiz.after_cancel(self._pendiente)
-            self._pendiente = None
+        if self._cerrada:
+            return
+        self._cerrada = True
+        self._olvidar_pendiente()
         try:
             self._liberar_procesos()
         finally:
@@ -91,7 +113,7 @@ class AplicacionDistribucion:
 
     @property
     def ocupada(self) -> bool:
-        return self.estado in (EJECUTANDO, CANCELANDO)
+        return self.estado in (EJECUTANDO, CANCELANDO, CERRANDO)
 
     def _iniciar(self, modo: str) -> None:
         if self.ocupada or self.base is None:
@@ -115,12 +137,19 @@ class AplicacionDistribucion:
             return
         self._coordinador = CoordinadorMultiproceso(config)
         try:
-            self._coordinador.iniciar()
+            arrancar(self._coordinador)
         except OSError as error:
             self._terminar(ERROR, f"No se pudieron crear los procesos: {error}")
             return
-        self.texto_pids.set(", ".join(map(str, self._coordinador.pids)))
+        pids = self._coordinador.pids
+        resto = f" y {len(pids) - PIDS_VISIBLES} más" if len(pids) > PIDS_VISIBLES else ""
+        self.texto_pids.set(", ".join(map(str, pids[:PIDS_VISIBLES])) + resto)
         self._programar(SONDEO_MS, self._paso_multiproceso)
+
+    def _olvidar_pendiente(self) -> None:
+        if self._pendiente is not None:
+            self.raiz.after_cancel(self._pendiente)
+            self._pendiente = None
 
     def _programar(self, espera_ms: int, paso) -> None:
         self._pendiente = self.raiz.after(espera_ms, paso)
@@ -142,12 +171,27 @@ class AplicacionDistribucion:
         self._pendiente = None
         lotes_antes, foto = self._lotes, self._coordinador.sondear()
         self._lotes = foto.lotes_recibidos
+        if foto.estado == ERROR:
+            self._cambiar_estado(CERRANDO)
+            self._esperar_tras_fallo(foto.mensaje_error or "", time.perf_counter() + ESPERA_FALLO_S)
+            return
         if foto.estado != EJECUTANDO:
             self._terminar(foto.estado, foto.mensaje_error or "")
             return
         self._refrescar(foto.dias_completados)
         atrasado = foto.lotes_recibidos - lotes_antes >= MENSAJES_POR_SONDEO // 2
         self._programar(PAUSA_MS if atrasado else SONDEO_MS, self._paso_multiproceso)
+
+    def _esperar_tras_fallo(self, mensaje: str, limite: float) -> None:
+        """Espera sin congelar: un trabajador muerto a la fuerza puede dejar a los demás bloqueados en la cola."""
+        self._pendiente = None
+        vivos = self._trabajadores_vivos(self._coordinador.pids)
+        if vivos and time.perf_counter() < limite:
+            self._programar(SONDEO_MS, lambda: self._esperar_tras_fallo(mensaje, limite))
+            return
+        for proceso in vivos:
+            proceso.terminate()
+        self._terminar(ERROR, mensaje)
 
     def _terminar(self, estado: str, mensaje_error: str = "") -> None:
         acumulador = (self._secuencial or self._coordinador).acumulador
@@ -169,7 +213,17 @@ class AplicacionDistribucion:
         if self._coordinador is not None:
             coordinador, self._coordinador = self._coordinador, None
             coordinador.cancelar()
-            coordinador.cerrar()
+            try:
+                coordinador.cerrar()
+            except Exception:
+                traceback.print_exc()
+            for proceso in self._trabajadores_vivos(coordinador.pids):
+                proceso.terminate()
+                proceso.join(timeout=1.0)
+
+    @staticmethod
+    def _trabajadores_vivos(pids) -> list:
+        return [p for p in multiprocessing.active_children() if p.pid in pids]
 
     def _error_inesperado(self, tipo, valor, traza) -> None:
         """Una excepción en un callback no debe dejar la ventana bloqueada ni procesos vivos."""
@@ -177,6 +231,7 @@ class AplicacionDistribucion:
             self.cerrar()
             return
         traceback.print_exception(tipo, valor, traza)
+        self._olvidar_pendiente()
         self._secuencial = None
         self._liberar_procesos()
         self._mostrar_error(f"Error inesperado: {valor}")

@@ -38,17 +38,15 @@ def _multiproceso(config, cancelar):
     """Como ejecutar_multiproceso, pero los trabajadores ignoran Ctrl+C: lo atiende solo el principal."""
     from distribucion.multiproceso.coordinador import (
         EJECUTANDO, ERROR, CoordinadorMultiproceso, ErrorMultiproceso)
+    from distribucion.arranque import arrancar
     coordinador = CoordinadorMultiproceso(config)
-    anterior = signal.signal(signal.SIGINT, signal.SIG_IGN)  # los procesos nuevos heredan «ignorar»
     try:
-        coordinador.iniciar()
-        signal.signal(signal.SIGINT, anterior)
+        arrancar(coordinador)
         while coordinador.sondear().estado == EJECUTANDO:
             if cancelar.is_set():
                 coordinador.cancelar()
             coordinador.esperar()
     finally:
-        signal.signal(signal.SIGINT, anterior)
         coordinador.cerrar()
     if coordinador.estado == ERROR:
         raise ErrorMultiproceso(coordinador.mensaje_error)
