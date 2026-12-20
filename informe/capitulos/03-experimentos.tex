@@ -30,7 +30,7 @@ que las 18 corridas estén completas y que los indicadores coincidan entre modos
 \begin{tabular}{ll}
 \toprule
 SO & macOS 27.2.1 (Darwin 27.2.0, arm64) \\
-CPU & Apple M1 (8 núcleos: 4 de rendimiento y 4 de eficiencia; 8 lógicos) \\
+CPU & Apple M1 (8 físicos: 4 de rendimiento y 4 de eficiencia; 8 lógicos) \\
 RAM & 8 GiB \\
 Python / Tk & 3.13.18 / 9.1.0 \\
 Inicio de procesos & \texttt{spawn} \\
@@ -96,7 +96,7 @@ la cola, consolidar y cerrar procesos y colas.
 del 4\,\% del total, así que el reparto entre dos procesos se nota.
 
 \textbf{Por qué $E < 1$.} Ajustando la ley de Amdahl \citep{amdahl1967,pacheco2011}, $S = 1 / (f + (1-f)/p)$ con $S = 1{,}78$ y $p = 2$ da una fracción no paralelizable
-$f \approx 0{,}13$. No es que una parte del modelo sea secuencial, porque las jornadas son independientes: esa fracción es la sobrecarga del proceso
+$f \approx 0{,}12$. No es que una parte del modelo sea secuencial, porque las jornadas son independientes: esa fracción es la sobrecarga del proceso
 principal, que crea los trabajadores, despacha los lotes, recibe y suma los acumuladores, revisa los rangos, atiende la ventana y cierra procesos y colas.
 Con 1 trabajador la eficiencia ya es menor que 1 (0,74 y 0,96), y eso mide solo el costo de usar procesos sin ningún beneficio. La serialización se mantiene
 baja porque cada mensaje lleva un acumulador de pocos enteros por lote de 100 días, no los resultados de cada viaje o descarga.

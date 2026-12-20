@@ -5,6 +5,8 @@ Práctica 04 · Computación Paralela · UPS. Simulación Monte Carlo de la dist
 
 Equipo: Michael Lata, Jordy Romero, Andrés Morocho. El reparto está en [PLAN.md](PLAN.md).
 
+**Versión evaluada:** el commit marcado con la etiqueta `entrega` (`git show entrega`); su hash también está en el informe. Su carpeta `src/` es idéntica a la del commit medido `5b6cc91` (`git diff 5b6cc91 entrega -- src` no muestra nada): después de medir solo cambiaron pruebas, documentación, resultados e informe.
+
 ![Ventana con la comparación de los dos modos](resultados/validacion/gui-4-multiproceso-comparacion.png)
 
 ## Requisitos

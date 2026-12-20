@@ -35,7 +35,7 @@ sección~\ref{sec:experimentos}.
 
 \paragraph{No congelarse.} Nada bloquea el bucle de Tk. El secuencial calcula bloques de unos 30\,ms con \texttt{EjecutorSecuencial.avanzar} y
 devuelve el control con \texttt{after} \citep{pytkinter}. El multiproceso llama a \texttt{sondear()}, que no bloquea, cada 20\,ms. Se eligieron 20\,ms y no 100\,ms porque con 10\,000
-días toda la corrida dura cerca de 0,1\,s y la espera del sondeo distorsionaría el tiempo mostrado. El progreso se redibuja como máximo 20 veces por segundo.
+días toda la corrida dura cerca de 0,2\,s y la espera del sondeo distorsionaría el tiempo mostrado. El progreso se redibuja como máximo 20 veces por segundo.
 
 Para comprobarlo se programó un «latido» cada 10\,ms mientras se simulaban 100\,000 días y cambiaba el tamaño de la ventana. La mayor espera entre latidos
 fue de 44\,ms en secuencial y 17\,ms en multiproceso (\texttt{resultados/validacion/ventana.txt}).
@@ -136,7 +136,7 @@ python -m distribucion experimentos --gui --salida mis_resultados/mediciones.csv
 El \texttt{README.md} detalla la instalación de Tkinter por sistema, las opciones y la generación de gráficas. La orden \texttt{experimentos} no reemplaza un CSV existente, para no
 perder las mediciones del informe. \texttt{Ctrl+C} cancela de forma cooperativa y muestra las jornadas completadas. Sin \texttt{--gui}, la orden mide sin ventana, como en las series de referencia.
 
-En la suite pasan 240 pruebas en macOS con Python 3.13.18, sin fallos; la salida está en \texttt{resultados/validacion.txt} y el detalle por caso en
+En la suite pasan 240 pruebas y 2 se omiten (dependen del sistema operativo); ninguna falla. Se corrieron en macOS con Python 3.13.18; la salida está en \texttt{resultados/validacion.txt} y el detalle por caso en
 \texttt{docs/VALIDACION.md}. De ellas, 142 cubren la ventana y la terminal. Con 10\,000 días y semilla 2026, macOS con Python 3.13 da los mismos indicadores
 que Linux con Python 3.14 (98,68\,\% de entregas y 85,00\,\% de jornadas puntuales; 478 y 1\,106 tardías en V1 y V2).
 
