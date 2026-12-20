@@ -57,7 +57,7 @@ con lotes, comunicación y cancelación cooperativa; (3) verificar equivalencia 
 | 4 | Multiproceso: `Process`, `Queue` de tareas, `Queue` de resultados, `Event`, centinelas y `join()` | §5 | Jordy | `test_bordes`, `test_lotes` |
 | 4 | Contexto `spawn`, `if __name__ == "__main__":`, mensajes serializables, nada de objetos de la GUI | §5 | Jordy | revisión + `test_firmas` |
 | 4 | Principal envía configuración e ids; trabajador simula local y devuelve acumuladores (no resultados por viaje/descarga) | §5 | Jordy | revisión |
-| 4 | Consolidación en el principal: contar días, detectar duplicados/faltantes, fin con `empty()`/`qsize()` | `CoordinadorMultiproceso.sondear` | Jordy | `test_lotes` |
+| 4 | Consolidación en el principal: contar días, detectar duplicados/faltantes; el fin **no** se decide con `empty()`/`qsize()` (centinelas y `FIN`) | `CoordinadorMultiproceso.sondear` | Jordy | `test_lotes` |
 | 4 | Consultar colas **mientras** los procesos trabajan; `join()` solo después de recibir los resultados | §5 | Jordy | `test_bordes` |
 | 4 | Cancelar: detener despacho, activar evento, recuperar jornadas completas, estado «cancelada» con cantidad completada | §5 | Jordy | `test_bordes` |
 | 4 | Errores por mensaje y salida inesperada por `exitcode`; sin reintentos | §5 | Jordy | `test_bordes` |
