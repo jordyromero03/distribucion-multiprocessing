@@ -8,7 +8,7 @@ la unidad de reparto es el \emph{lote}: \texttt{tamano\_lote} días consecutivos
 lotes de 10, 10 y 3). No se paraleliza por vehículo (solo hay dos, el reparto sería desbalanceado y no escala) ni por viaje (el grano es tan fino que
 la comunicación costaría más que el cálculo).
 
-El proceso principal usa \texttt{multiprocessing.get\_context("spawn")} de forma explícita. Con \emph{spawn} cada trabajador es un intérprete nuevo, por lo que la
+El proceso principal usa \texttt{multiprocessing.get\_context("spawn")} de forma explícita \citep{pymultiprocessing}. Con \emph{spawn} cada trabajador es un intérprete nuevo, por lo que la
 función del trabajador está a nivel de módulo, sus argumentos son serializables (un \texttt{dict} con la configuración, las dos colas y el evento) y el punto de entrada
 está protegido con \texttt{if \_\_name\_\_ == "\_\_main\_\_"}. Nada de la interfaz gráfica viaja a los procesos.
 

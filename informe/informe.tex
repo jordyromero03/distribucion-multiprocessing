@@ -1,20 +1,138 @@
-\documentclass[11pt,a4paper]{article}
-\usepackage[spanish,es-noshorthands]{babel}
+\documentclass[12pt]{article}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla]{babel}
+\usepackage{natbib}
+\usepackage{url}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath}
-\usepackage[margin=2.2cm]{geometry}
-\usepackage{graphicx,booktabs,hyperref,listings,float,tikz}
-\usetikzlibrary{shapes.multipart,arrows.meta}
-\title{Práctica 04: Simulación de distribución urbana mediante multiprocessing}
-\author{Michael Lata \and Jordy Romero \and Andrés Morocho}
-\date{Computación Paralela, UPS}
+\usepackage{graphicx}
+\graphicspath{{images/}}
+\usepackage{parskip}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.multipart}
+\usepackage[hidelinks]{hyperref}
+
+\usepackage{vmargin}
+\setmarginsrb{3 cm}{2.5 cm}{2.5 cm}{2.5 cm}{1 cm}{1.5 cm}{1 cm}{1.5 cm}
+
+\title{Simulación de distribución urbana mediante multiprocessing}
+\author{Michael Lata \\ Jordy Romero \\ Andrés Morocho}
+\date{\today}
+
+\makeatletter
+\let\thetitle\@title
+\let\theauthor\@author
+\let\thedate\@date
+\makeatother
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Práctica 04: distribución urbana con multiprocessing}
+\cfoot{\thepage}
+
+\newcommand{\pendiente}[1]{\textcolor{red}{\textbf{[PENDIENTE: #1]}}}
+\newcommand{\repo}{\url{https://github.com/jordyromero03/distribucion-multiprocessing}}
+
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, breaklines=true,
+        keywordstyle=\bfseries, language=Python, literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1
+        {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1}
+
 \begin{document}
-\maketitle
+
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\figurename}{Figura}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  PORTADA  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{titlepage}
+    \centering
+    \IfFileExists{images/logo-ups.jpg}{\includegraphics[width=0.5\linewidth]{logo-ups.jpg}}{}\\[1.0 cm]
+    \textsc{\LARGE Universidad Politécnica Salesiana}\\[2.0 cm]
+    \textsc{\Large CP}\\[0.5 cm]
+    \textsc{\large Computación Paralela · Práctica de laboratorio 04}\\[0.5 cm]
+    \rule{\linewidth}{0.2 mm} \\[0.4 cm]
+    { \huge \bfseries \thetitle}\\
+    \rule{\linewidth}{0.2 mm} \\[1.5 cm]
+
+ \begin{flushleft} \large
+    \emph{Autores (Grupo H):}\\
+    \theauthor
+ \end{flushleft}
+
+  \begin{flushleft} \large
+    \emph{Profesor:}\\
+    Ing. Gabriel León \\
+  \end{flushleft}
+
+  \begin{flushleft} \normalsize
+    Repositorio: \repo\\
+    Commit del código medido: \texttt{5b6cc91}
+  \end{flushleft}
+
+  \vfill
+  {\large \thedate}
+\end{titlepage}
+
+\tableofcontents
+\pagebreak
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  TEXTO  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introducción y objetivo}
+
+Una distribuidora de alimentos en Cuenca entrega cada día con dos vehículos (V1 y V2) a 12 clientes con ventanas
+horarias. Los tiempos de viaje, las descargas y los incidentes cambian de una jornada a otra, así que la puntualidad y el
+costo se estiman con una simulación Monte Carlo: se simulan muchas jornadas independientes y se promedian sus indicadores.
+Las rutas, horarios y costos vienen de \texttt{datos/caso\_distribucion.json}.
+
+\textbf{Objetivo.} Implementar en Python la simulación en un modo secuencial y en un modo multiproceso con
+\texttt{multiprocessing.Process}, \texttt{Queue} y \texttt{Event} \citep{pymultiprocessing}, ambos desde una interfaz gráfica en
+Tkinter; verificar que los dos modos dan los mismos indicadores con la misma semilla, y medir el tiempo, el rendimiento, la
+aceleración y la eficiencia al variar la cantidad de días y de trabajadores \citep{pacheco2011}.
+
+\section{Entregables y acceso}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Dónde está cada entregable.}
+\label{tab:entregables}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Entregable & Acceso \\
+\midrule
+Código fuente & \repo{} (rama \texttt{main}): \texttt{src/distribucion/} (modelo, secuencial, multiproceso, GUI y terminal) \\
+Datos del caso & \texttt{datos/caso\_distribucion.json}, sin modificar \\
+Instalación y uso & \texttt{README.md}: requisitos, Tkinter por sistema operativo, órdenes de terminal, pruebas y mediciones \\
+Dependencias & \texttt{requirements.txt} con versiones exactas y \texttt{pyproject.toml} (Python 3.11 o superior) \\
+Pruebas & \texttt{tests/} (\texttt{pytest}); salida completa en \texttt{resultados/validacion.txt} \\
+Validaciones & \texttt{docs/VALIDACION.md} (V01--V21) y capturas en \texttt{resultados/validacion/} \\
+Mediciones & \texttt{resultados/}: CSV de las 18 corridas con GUI, \texttt{equipo.txt}, métricas y gráficas \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \input{capitulos/01-modelo}
 \input{capitulos/02-multiproceso}
 \input{capitulos/03-experimentos}
 \input{capitulos/04-gui-reproducibilidad}
 \input{capitulos/05-conclusiones}
+
+\section{Uso de IA y limitaciones}
+
+El equipo usó asistentes de IA como apoyo para revisar código, buscar casos de prueba y ordenar la redacción de este
+informe. El modelo, el protocolo de mensajes, la interfaz y las mediciones los hizo y verificó el equipo: cada cifra del
+informe sale de los archivos de \texttt{resultados/}, y cada cambio se probó con la suite de \texttt{pytest} antes de
+integrarlo. Las mediciones corresponden a un solo equipo, por lo que las conclusiones sobre rendimiento no se generalizan a
+otros procesadores sin repetirlas.
+
+\bibliographystyle{plainnat}
+\bibliography{biblist}
+
 \end{document}

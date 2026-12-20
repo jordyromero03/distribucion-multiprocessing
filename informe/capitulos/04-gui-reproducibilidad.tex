@@ -34,7 +34,7 @@ sección~\ref{sec:experimentos}.
 \subsection{Decisiones de la interfaz}
 
 \paragraph{No congelarse.} Nada bloquea el bucle de Tk. El secuencial calcula bloques de unos 30\,ms con \texttt{EjecutorSecuencial.avanzar} y
-devuelve el control con \texttt{after}. El multiproceso llama a \texttt{sondear()}, que no bloquea, cada 20\,ms. Se eligieron 20\,ms y no 100\,ms porque con 10\,000
+devuelve el control con \texttt{after} \citep{pytkinter}. El multiproceso llama a \texttt{sondear()}, que no bloquea, cada 20\,ms. Se eligieron 20\,ms y no 100\,ms porque con 10\,000
 días toda la corrida dura cerca de 0,1\,s y la espera del sondeo distorsionaría el tiempo mostrado. El progreso se redibuja como máximo 20 veces por segundo.
 
 Para comprobarlo se programó un «latido» cada 10\,ms mientras se simulaban 100\,000 días y cambiaba el tamaño de la ventana. La mayor espera entre latidos

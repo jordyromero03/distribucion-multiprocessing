@@ -15,7 +15,7 @@ y sin otros programas pesados.
 la cola de resultados cada 20\,ms; en secuencial, calcula bloques de unos 30\,ms y devuelve el control a Tk entre bloques. Con 100\,000 días son unas
 20 actualizaciones por segundo de corrida.
 
-\textbf{Qué entra en el tiempo} (\texttt{time.perf\_counter()}): en multiproceso, desde antes de crear los procesos y despachar los lotes hasta después
+\textbf{Qué entra en el tiempo} (\texttt{time.perf\_counter()} \citep{pytime}): en multiproceso, desde antes de crear los procesos y despachar los lotes hasta después
 de recibir y consolidar todos los resultados y cerrar procesos y colas; en secuencial, la preparación, el cálculo y la consolidación equivalentes.
 En ambos modos entran también los turnos de la ventana que ocurren mientras se calcula. \textbf{Qué no entra}: leer el JSON, escribir el CSV,
 dibujar la tabla final de resultados y las gráficas.
@@ -95,7 +95,7 @@ la cola, consolidar y cerrar procesos y colas.
 ($S = 1{,}78$, $E = 0{,}89$). El rendimiento sube de 53\,700 a 95\,300 jornadas/s. El costo fijo sigue cerca de 0,07\,s, pero ahora es menos
 del 4\,\% del total, así que el reparto entre dos procesos se nota.
 
-\textbf{Por qué $E < 1$.} Ajustando la ley de Amdahl, $S = 1 / (f + (1-f)/p)$ con $S = 1{,}78$ y $p = 2$ da una fracción no paralelizable
+\textbf{Por qué $E < 1$.} Ajustando la ley de Amdahl \citep{amdahl1967,pacheco2011}, $S = 1 / (f + (1-f)/p)$ con $S = 1{,}78$ y $p = 2$ da una fracción no paralelizable
 $f \approx 0{,}13$. No es que una parte del modelo sea secuencial, porque las jornadas son independientes: esa fracción es la sobrecarga del proceso
 principal, que crea los trabajadores, despacha los lotes, recibe y suma los acumuladores, revisa los rangos, atiende la ventana y cierra procesos y colas.
 Con 1 trabajador la eficiencia ya es menor que 1 (0,74 y 0,96), y eso mide solo el costo de usar procesos sin ningún beneficio. La serialización se mantiene
