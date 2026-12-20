@@ -1,7 +1,7 @@
 # Validación
 
 Cada prueba con entradas, pasos, esperado, obtenido y evidencia. Las pruebas automáticas (`pytest`) están en `tests/`;
-su salida se guarda en `resultados/validacion.txt`. Las evidencias manuales (capturas) van en `resultados/validacion/` con el número de la prueba (`V08-cancelada.png`).
+su salida se guarda en `resultados/validacion.txt`. Las evidencias manuales (capturas) van en `resultados/validacion/` como `gui-1-inicial.png` a `gui-6-error-validacion.png`.
 
 **Estado:** ✅ pasó · ❌ falló (se deja escrito, no se borra) · ⏳ pendiente
 
