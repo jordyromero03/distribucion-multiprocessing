@@ -52,7 +52,7 @@ coincide \emph{exactamente} con el secuencial.
 
 \paragraph{Cancelación.} \texttt{cancelar()} activa el evento. Cada trabajador lo consulta antes de cada jornada, nunca a media jornada; al verlo devuelve lo
 que sí completó del lote en curso, deja de tomar lotes y envía \texttt{FIN}. El principal consolida solo jornadas completas y el estado final es \emph{cancelada} con la
-cantidad de días efectivamente completados. Esos resultados no se usan para decidir la meta del 95\,\% ni para calcular aceleración.
+cantidad de días efectivamente completados. Esos resultados no se usan para decidir la meta del 95\% ni para calcular aceleración.
 Si la cancelación llega cuando ya estaban todos los días, el estado es \emph{completada}.
 
 \paragraph{Errores.} Una excepción en el trabajador se captura, se envía como mensaje \texttt{ERROR} con el PID, el lote y el traceback, y el proceso sale con código 1.

@@ -35,20 +35,20 @@ Commit medido & \texttt{TODO} \\
 \begin{table}[H]
 \centering
 \small
-\input{../resultados/metricas.tex}
+\IfFileExists{../resultados/metricas.tex}{\input{../resultados/metricas.tex}}{\textit{(pendiente: generar con scripts/graficas.py tras las mediciones)}}
 \caption{Tiempos (promedio, mínimo y máximo de 3 repeticiones), rendimiento $N/T$, aceleración $S = T_s/T_p$ y eficiencia $E = S/p$.}
 \end{table}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{../resultados/tiempos.png}
+\figopt[width=\linewidth]{../resultados/tiempos.png}
 \caption{Tiempo de ejecución por modo y tamaño.}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.49\linewidth]{../resultados/aceleracion.png}
-\includegraphics[width=0.49\linewidth]{../resultados/eficiencia.png}
+\figopt[width=0.49\linewidth]{../resultados/aceleracion.png}
+\figopt[width=0.49\linewidth]{../resultados/eficiencia.png}
 \caption{Aceleración y eficiencia con 1 y 2 trabajadores.}
 \end{figure}
 
