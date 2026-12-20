@@ -2,7 +2,9 @@
 
 **Materia:** Computación Paralela (UPS) · **Docente:** Ing. Gabriel León Paredes, PhD · **Guía:** GUIA-PRL-001, práctica 04
 **Equipo:** Michael Lata · Jordy Romero · Andrés Morocho · **Repo:** `jordyromero03/distribucion-multiprocessing` (privado por ahora)
-**Cierre: domingo 20 de diciembre de 2026, 22:00.** Meta interna de entrega: **domingo 20:00**, con 2 h de colchón. Calendario detallado en §11.
+**Cierre real: lunes 21 de diciembre de 2026, 14:00** (la meta interna fue el domingo 20, para ir rápido). La entrega es por grupo (Grupo H). Calendario detallado en §11.
+
+> **Estado al 20/12:** los tres bloques están implementados y mergeados (o en revisión) y las 18 corridas oficiales son las de la GUI; este documento es el **plan original** y se conserva como historial. Las casillas sin marcar no reflejan el estado real: manda el repositorio y la guía.
 
 > [!IMPORTANT]
 > **Correcciones tras leer la guía original (20/12, Andrés).** (1) El cierre en el AVAC es el **lunes 21 de diciembre a las 14:00**; la entrega es por grupo (Grupo H).
@@ -12,8 +14,7 @@
 > de cada modo, además de promedio, mínimo y máximo. (5) Dependencias con versión exacta. Donde este plan diga otra cosa, manda la guía.
 
 > [!WARNING]
-> La guía dice «una entrega (AVAC) **por pareja**» y «cada pareja decidirá las clases». Somos tres. Antes de repartir los últimos detalles hay que
-> preguntarle al ing. León si el trío entrega una sola AVAC. Mientras tanto se trabaja como trío con el reparto de abajo.
+> La guía habla de parejas, pero la entrega del AVAC es por grupo (Grupo H); se trabajó como trío con el reparto de abajo.
 
 Este documento sigue el método de la P02 (`convolucion-pycuda/PLAN.md`, escrito por Michael): **bloques con archivos propios, interfaz fija entre bloques
 y una rama por bloque**. Esta vez el reparto lo hizo Jordy, y además se **equilibró por esfuerzo** porque somos tres integrantes (el único grupo así del curso; ver §10). Todo lo que pide la guía está en la matriz de la sección 1; nada queda fuera.
