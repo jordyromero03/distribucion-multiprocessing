@@ -2,7 +2,7 @@
 name = "distribucion"
 version = "0.1.0"
 description = "Práctica 04 Computación Paralela: simulación de distribución urbana con multiprocessing"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

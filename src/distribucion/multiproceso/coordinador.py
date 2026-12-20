@@ -19,6 +19,7 @@ CANCELADA = "cancelada"
 ERROR = "error"
 
 MENSAJES_POR_SONDEO = 500  # tope para no acaparar el bucle gráfico cuando llegan muchos lotes
+LOTES_EN_COLA = 10_000  # se envían por tandas: macOS admite 32 767 mensajes y put() no debe bloquear la GUI
 TIEMPO_CIERRE_S = 5.0
 ESPERA_PREDETERMINADA_S = 0.05
 
@@ -47,30 +48,35 @@ class CoordinadorMultiproceso:
         self._objetivo = trabajar
         self._procesos: list = []
         self._tareas = self._resultados = self._evento = None
+        self._lotes: list[tuple[int, int, int]] = []
+        self._lotes_enviados = 0
+        self._centinelas_enviados = False
         self._lotes_totales = 0
         self._lotes_recibidos = 0
         self._lotes_vistos: set[int] = set()
         self._rangos: list[tuple[int, int]] = []
         self._finalizados: set[int] = set()
         self._cancelado = False
+        self._evento_activado = False
         self._cerrado = False
 
     @property
     def pids(self) -> tuple[int, ...]:
         return tuple(p.pid for p in self._procesos if p.pid is not None)
 
+    @property
+    def codigos_salida(self) -> tuple[Optional[int], ...]:
+        return tuple(p.exitcode for p in self._procesos if p.pid is not None)
+
     def iniciar(self) -> None:
-        """Crea contexto spawn, colas, evento y procesos; encola los lotes y un centinela por trabajador."""
+        """Crea contexto spawn, colas, evento y procesos; envía la primera tanda de lotes."""
         if self.estado != NUEVO:
             raise RuntimeError("El coordinador ya se inició; crear uno nuevo para otra ejecución.")
         contexto = multiprocessing.get_context("spawn")
         self._tareas, self._resultados, self._evento = contexto.Queue(), contexto.Queue(), contexto.Event()
-        lotes = dividir_en_lotes(self.config.dias, self.config.tamano_lote)
-        self._lotes_totales = len(lotes)
-        for lote_id, dia_inicio, dia_fin in lotes:
-            self._tareas.put((mensajes.LOTE, lote_id, dia_inicio, dia_fin))
-        for _ in range(self.config.trabajadores):
-            self._tareas.put(None)
+        self._lotes = dividir_en_lotes(self.config.dias, self.config.tamano_lote)
+        self._lotes_totales = len(self._lotes)
+        self._despachar()
         config_dict = self.config.a_dict()
         self._procesos = [
             contexto.Process(target=self._objetivo, name=f"trabajador-{n + 1}", daemon=True,
@@ -102,20 +108,23 @@ class CoordinadorMultiproceso:
                 self._vaciar_resultados(None)  # no declarar caído a quien tiene su FIN aún sin leer
             self._revisar_muertos(muertos)
             self._evaluar_fin()
+            self._despachar()
         return self._foto()
 
     def cancelar(self) -> None:
         """Pide detener el despacho; la cancelación llega al estado «cancelada» solo si faltaban días."""
         if self.estado == EJECUTANDO:
             self._cancelado = True
-            self._evento.set()
+            self._detener_despacho()
 
     def cerrar(self) -> None:
         """Vacía la cola, join con tiempo y terminate() solo como último recurso."""
         if self._cerrado or self.estado == NUEVO:
             return
         self._cerrado = True
-        self._evento.set()
+        self._detener_despacho()
+        # si el sistema no dejó crear todos los procesos, los que no arrancaron no admiten join()
+        self._procesos = [p for p in self._procesos if p.pid is not None]
         limite = time.monotonic() + TIEMPO_CIERRE_S
         while any(p.is_alive() for p in self._procesos) and time.monotonic() < limite:
             self._descartar(self._resultados)  # un join con la cola llena puede quedar colgado
@@ -131,6 +140,38 @@ class CoordinadorMultiproceso:
             cola.cancel_join_thread()
         if self.estado == EJECUTANDO:
             self.estado = CANCELADA
+        elif self.estado == COMPLETADA and any(self.codigos_salida):
+            self._fallar(f"Un trabajador no cerró bien (códigos de salida {self.codigos_salida}).")
+
+    def _despachar(self) -> None:
+        """Mantiene la cola con trabajo sin llenarla; con el último lote van los centinelas."""
+        if self.estado not in (NUEVO, EJECUTANDO) or self._centinelas_enviados:
+            return
+        hasta = min(self._lotes_recibidos + LOTES_EN_COLA, self._lotes_totales)
+        for lote_id, dia_inicio, dia_fin in self._lotes[self._lotes_enviados:hasta]:
+            self._tareas.put((mensajes.LOTE, lote_id, dia_inicio, dia_fin))
+        self._lotes_enviados = max(self._lotes_enviados, hasta)
+        if self._lotes_enviados == self._lotes_totales:
+            self._enviar_centinelas()
+
+    def _enviar_centinelas(self) -> None:
+        if not self._centinelas_enviados:
+            self._centinelas_enviados = True
+            for _ in range(self.config.trabajadores):
+                self._tareas.put(None)
+
+    def _detener_despacho(self) -> None:
+        """No salen más lotes; los centinelas despiertan a quien esté esperando una tarea."""
+        self._activar_evento()
+        self._enviar_centinelas()
+
+    def _activar_evento(self) -> None:
+        """Como Event.set(), pero sin esperar nunca. set() toma el candado interno del evento, y un trabajador
+        matado (kill -9) mientras consultaba is_set() lo deja tomado para siempre. Basta con marcar la bandera:
+        nadie hace wait() sobre este evento, los trabajadores solo consultan is_set()."""
+        if not self._evento_activado:
+            self._evento_activado = True
+            self._evento._flag.release()
 
     def _foto(self) -> EstadoEjecucion:
         return EstadoEjecucion(
@@ -192,7 +233,8 @@ class CoordinadorMultiproceso:
         if self.estado == ERROR and not causa_raiz:  # el traceback del trabajador reemplaza al aviso genérico
             return
         self.estado, self.mensaje_error = ERROR, texto
-        self._evento.set()  # que los demás trabajadores dejen de gastar CPU
+        if not self._cerrado:
+            self._detener_despacho()  # que los demás trabajadores dejen de gastar CPU
 
     def _evaluar_fin(self) -> None:
         if self.estado != EJECUTANDO or len(self._finalizados) < len(self._procesos):

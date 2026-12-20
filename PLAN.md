@@ -4,6 +4,13 @@
 **Equipo:** Michael Lata · Jordy Romero · Andrés Morocho · **Repo:** `jordyromero03/distribucion-multiprocessing` (privado por ahora)
 **Cierre: domingo 20 de diciembre de 2026, 22:00.** Meta interna de entrega: **domingo 20:00**, con 2 h de colchón. Calendario detallado en §11.
 
+> [!IMPORTANT]
+> **Correcciones tras leer la guía original (20/12, Andrés).** (1) El cierre en el AVAC es el **lunes 21 de diciembre a las 14:00**; la entrega es por grupo (Grupo H).
+> (2) La guía pide que la medición **corresponda a la aplicación con GUI** y documentar la frecuencia del progreso: las 18 corridas oficiales se hicieron con
+> `python -m distribucion experimentos --gui` (`resultados/`); las series sin GUI quedan como referencia (`resultados/sin_gui/` y `resultados/sin_gui_m1/`).
+> (3) La guía dice **no** determinar el fin con `Queue.empty()` o `qsize()`; el coordinador usa centinelas y mensajes `FIN`. (4) Hay que reportar los tres tiempos
+> de cada modo, además de promedio, mínimo y máximo. (5) Dependencias con versión exacta. Donde este plan diga otra cosa, manda la guía.
+
 > [!WARNING]
 > La guía dice «una entrega (AVAC) **por pareja**» y «cada pareja decidirá las clases». Somos tres. Antes de repartir los últimos detalles hay que
 > preguntarle al ing. León si el trío entrega una sola AVAC. Mientras tanto se trabaja como trío con el reparto de abajo.

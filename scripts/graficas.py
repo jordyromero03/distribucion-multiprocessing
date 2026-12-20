@@ -63,6 +63,7 @@ def metricas(filas: list[dict]) -> list[dict]:
         s = ts / promedio if modo != "secuencial" else 1.0
         salida.append({
             "tamano": tamano, "modo": modo, "trabajadores": trabajadores, "repeticiones": len(tiempos),
+            "tiempos_s": " ".join(f"{t:.6f}" for t in tiempos),
             "promedio_s": promedio, "min_s": min(tiempos), "max_s": max(tiempos),
             "rendimiento_dias_s": tamano / promedio,
             "aceleracion": s if modo != "secuencial" else None,
@@ -78,12 +79,13 @@ def escribir_tablas(datos: list[dict], carpeta: Path) -> None:
         escritor.writerows(datos)
     numero = lambda x, d=4: "--" if x is None else f"{x:.{d}f}".replace(".", ",")  # noqa: E731
     lineas = [
-        r"\begin{tabular}{rlrrrrrr}", r"\toprule",
-        r"$N$ & Modo & $\bar T$ (s) & mín (s) & máx (s) & Días/s & $S$ & $E$ \\", r"\midrule",
+        r"\begin{tabular}{rlrrrrrrrrr}", r"\toprule",
+        r"$N$ & Modo & $T_1$ (s) & $T_2$ (s) & $T_3$ (s) & $\bar T$ (s) & mín (s) & máx (s) & Días/s & $S$ & $E$ \\", r"\midrule",
     ]
     for d in datos:
         miles = lambda x: f"{x:,.0f}".replace(",", r"\,")  # noqa: E731
         celdas = [miles(d["tamano"]), etiqueta(d["modo"], d["trabajadores"]),
+                  *(numero(float(t)) for t in d["tiempos_s"].split()),
                   numero(d["promedio_s"]), numero(d["min_s"]), numero(d["max_s"]),
                   miles(d["rendimiento_dias_s"]), numero(d["aceleracion"], 3), numero(d["eficiencia"], 3)]
         lineas.append(" & ".join(celdas) + r" \\")
