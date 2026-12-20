@@ -56,7 +56,7 @@ def metricas(filas: list[dict]) -> list[dict]:
     for f in filas:
         grupos[(int(f["tamano"]), f["modo"], int(f["trabajadores"]))].append(float(f["segundos"]))
     salida = []
-    for (tamano, modo, trabajadores), tiempos in sorted(grupos.items()):
+    for (tamano, modo, trabajadores), tiempos in sorted(grupos.items(), key=lambda g: (g[0][0], g[0][1] != "secuencial", g[0][2])):
         ts = statistics.mean(grupos[(tamano, "secuencial", 0)])
         promedio = statistics.mean(tiempos)
         p = max(1, trabajadores)
@@ -82,11 +82,11 @@ def escribir_tablas(datos: list[dict], carpeta: Path) -> None:
         r"$N$ & Modo & $\bar T$ (s) & mín (s) & máx (s) & Días/s & $S$ & $E$ \\", r"\midrule",
     ]
     for d in datos:
-        lineas.append(
-            f"{d['tamano']:,}".replace(",", r"\,") + f" & {etiqueta(d['modo'], d['trabajadores'])} & "
-            f"{numero(d['promedio_s'])} & {numero(d['min_s'])} & {numero(d['max_s'])} & "
-            f"{d['rendimiento_dias_s']:,.0f}".replace(",", r"\,") + f" & {numero(d['aceleracion'], 3)} & "
-            f"{numero(d['eficiencia'], 3)} \\\\")
+        miles = lambda x: f"{x:,.0f}".replace(",", r"\,")  # noqa: E731
+        celdas = [miles(d["tamano"]), etiqueta(d["modo"], d["trabajadores"]),
+                  numero(d["promedio_s"]), numero(d["min_s"]), numero(d["max_s"]),
+                  miles(d["rendimiento_dias_s"]), numero(d["aceleracion"], 3), numero(d["eficiencia"], 3)]
+        lineas.append(" & ".join(celdas) + r" \\")
     lineas += [r"\bottomrule", r"\end{tabular}"]
     (carpeta / "metricas.tex").write_text("\n".join(lineas) + "\n", encoding="utf-8")
 
