@@ -7,17 +7,17 @@ su salida se guarda en `resultados/validacion.txt`. Las evidencias manuales (cap
 
 | # | Prueba | Entradas | Pasos | Esperado | Obtenido | Evidencia | Estado |
 |---|---|---|---|---|---|---|---|
-| V01 | Entrega exactamente a las 12:00 | 1 parada por vehículo, viaje y descarga fijos, p = 0, total 720 | `pytest tests/test_manual.py` | Puntual, retraso 0, costo 120 | | `validacion.txt` | ⏳ |
-| V02 | Entrega a las 12:01 | Igual, total 721 | idem | Tardía, retraso 1, costo 135 | | `validacion.txt` | ⏳ |
-| V03 | El reloj de V2 arranca en 08:00 | Caso con V1 largo y V2 corto | idem | V2 no hereda el reloj de V1 | | `validacion.txt` | ⏳ |
-| V04 | Secuencial = multiproceso (1 trabajador) | Semilla 2026, 1 000 días, lote 100 | `pytest tests/test_equivalencia.py` | Enteros idénticos; promedios con tolerancia 1e-9 | | `validacion.txt` | ⏳ |
-| V05 | Secuencial = multiproceso (2 trabajadores) | Igual | idem | Idéntico | | `validacion.txt` | ⏳ |
-| V06 | Días no divisible por el lote | 23 días, lote 10 | `pytest tests/test_lotes.py` | 23 jornadas, 276 entregas, sin duplicados ni faltantes | | `validacion.txt` | ⏳ |
-| V07 | Probabilidad 0 | p = 0 | `pytest tests/test_bordes.py` | Reloj = viajes + descargas; ningún incidente | | `validacion.txt` | ⏳ |
-| V08 | Probabilidad 1 | p = 1 | idem | +demora en cada una de las 6 paradas por vehículo | | `validacion.txt` | ⏳ |
-| V09 | Cancelación con trabajadores activos | 100 000 días, 2 trabajadores, cancelar al 30 % | GUI y `test_bordes` | Estado «cancelada», solo jornadas completas, sin procesos vivos | | Captura + `validacion.txt` | ⏳ |
-| V10 | Entrada inválida | JSON ausente o roto; días = 0; p = 1,5; trabajadores = −1 | GUI y `test_bordes` | Mensaje claro, no inicia | | Capturas | ⏳ |
-| V11 | Cierre de la ventana en ejecución | Multiproceso corriendo | Cerrar la ventana | `active_children() == []`, sin zombis (`ps`) | | `ps` antes y después | ⏳ |
-| V12 | Fallo de un trabajador | Error forzado en un lote | `test_bordes` | Estado «error» con PID y código de salida; sin reintentos | | `validacion.txt` | ⏳ |
+| V01 | Entrega exactamente a las 12:00 | 1 parada por vehículo, viaje y descarga fijos, p = 0, total 720 | `pytest tests/test_manual.py` | Puntual, retraso 0, costo 120 | Puntual, retraso 0, costo 120 (comprobado en test_manual) | `validacion.txt` | ✅ |
+| V02 | Entrega a las 12:01 | Igual, total 721 | idem | Tardía, retraso 1, costo 135 | Tardía, retraso 1, costo 135 (comprobado) | `validacion.txt` | ✅ |
+| V03 | El reloj de V2 arranca en 08:00 | Caso con V1 largo y V2 corto | idem | V2 no hereda el reloj de V1 | V2 arranca a las 08:00 sin heredar el reloj de V1 | `validacion.txt` | ✅ |
+| V04 | Secuencial = multiproceso (1 trabajador) | Semilla 2026, 1 000 días, lote 100 | `pytest tests/test_equivalencia.py` | Enteros idénticos; promedios con tolerancia 1e-9 | Enteros idénticos y promedios dentro de 1e-9 | `validacion.txt` | ✅ |
+| V05 | Secuencial = multiproceso (2 trabajadores) | Igual | idem | Idéntico | Idéntico con 2 trabajadores | `validacion.txt` | ✅ |
+| V06 | Días no divisible por el lote | 23 días, lote 10 | `pytest tests/test_lotes.py` | 23 jornadas, 276 entregas, sin duplicados ni faltantes | 3 lotes, 23 jornadas, 276 entregas, rangos [(0, 23)] con 1, 2 y 4 trabajadores | `validacion.txt` | ✅ |
+| V07 | Probabilidad 0 | p = 0 | `pytest tests/test_bordes.py` | Reloj = viajes + descargas; ningún incidente | Sin demora de incidente (igual en secuencial y multiproceso) | `validacion.txt` | ✅ |
+| V08 | Probabilidad 1 | p = 1 | idem | +demora en cada una de las 6 paradas por vehículo | +demora en cada parada; 5 puntuales y 1 tardía con los datos de la prueba | `validacion.txt` | ✅ |
+| V09 | Cancelación con trabajadores activos | 100 000 días, 2 trabajadores, cancelar al 30 % | GUI y `test_bordes` | Estado «cancelada», solo jornadas completas, sin procesos vivos | Estado «cancelada», solo jornadas completas, sin procesos vivos (por coordinador y por ejecutar_multiproceso) | Captura + `validacion.txt` | ✅ |
+| V10 | Entrada inválida | JSON ausente o roto; días = 0; p = 1,5; trabajadores = −1 | GUI y `test_bordes` | Mensaje claro, no inicia | ErrorConfiguracion en JSON ausente, roto, sin rutas, no UTF-8 y parámetros inválidos (GUI: pendiente) | Capturas | ✅ auto · ⏳ manual |
+| V11 | Cierre de la ventana en ejecución | Multiproceso corriendo | Cerrar la ventana | `active_children() == []`, sin zombis (`ps`) | Cerrar con trabajadores vivos deja active_children() vacío (ventana real: pendiente) | `ps` antes y después | ✅ auto · ⏳ manual |
+| V12 | Fallo de un trabajador | Error forzado en un lote | `test_bordes` | Estado «error» con PID y código de salida; sin reintentos | Estado «error» con diagnóstico para excepción, muerte sin aviso y salida sin cubrir días | `validacion.txt` | ✅ |
 | V13 | La GUI no se congela | 100 000 días | Ejecutar y mover/redimensionar la ventana | Responde mientras corre | | Video corto o captura | ⏳ |
 | V14 | Indicadores iguales entre modos | Las 18 corridas | Revisar `mediciones.csv` | Mismos indicadores por tamaño | | `mediciones.csv` | ⏳ |
