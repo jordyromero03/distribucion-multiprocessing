@@ -1,4 +1,5 @@
 """Bloque 3: órdenes de `python -m distribucion`."""
+import csv
 import os
 import signal
 import subprocess
@@ -49,12 +50,26 @@ def test_experimentos_no_pisa_un_csv_existente(tmp_path, capsys):
     assert salida.read_text() == "original" and "--forzar" in capsys.readouterr().err
 
 
-def test_experimentos_usa_el_arnes(tmp_path, monkeypatch):
+@pytest.mark.parametrize("opciones", [[], ["--gui"]])
+def test_experimentos_usa_el_arnes(tmp_path, monkeypatch, opciones):
     from distribucion import experimentos
+    if opciones:
+        tk = pytest.importorskip("tkinter")
+        try:
+            raiz = tk.Tk()
+            raiz.update()  # en macOS, destruir una ventana nunca procesada y crear otra hace caer a Tk
+            raiz.destroy()
+        except tk.TclError:
+            pytest.skip("sin pantalla")
     monkeypatch.setattr(experimentos, "TAMANOS", (50, 100))
     salida = tmp_path / "nueva" / "mediciones.csv"
-    assert main(["experimentos", "--salida", str(salida)]) == 0
-    assert len(salida.read_text().splitlines()) == 19  # encabezado + 18 corridas
+    assert main(["experimentos", "--salida", str(salida), *opciones]) == 0
+    with open(salida, encoding="utf-8") as archivo:
+        filas = list(csv.DictReader(archivo))
+    esperadas = [(str(t), m, str(w), str(r)) for t in (50, 100) for m, w in experimentos.MODOS for r in (1, 2, 3)]
+    assert [(f["tamano"], f["modo"], f["trabajadores"], f["repeticion"]) for f in filas] == esperadas
+    assert {f["estado"] for f in filas} == {"completada"} and all(float(f["segundos"]) > 0 for f in filas)
+    assert ("sin GUI" in (salida.parent / "equipo.txt").read_text(encoding="utf-8")) == (not opciones)
     assert (salida.parent / "equipo.txt").exists()
 
 

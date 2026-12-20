@@ -19,7 +19,7 @@ def texto_meta(indicadores: Indicadores, config: ConfiguracionCaso) -> str:
     meta = numero(100 * config.meta_jornadas_puntuales, 0, "%")
     if indicadores.meta_cumplida is None:
         return f"no se evalúa (corrida incompleta; meta {meta})"
-    return f"{'se cumple' if indicadores.meta_cumplida else 'no se cumple'} (meta {meta})"
+    return f"estimación: {'se cumple' if indicadores.meta_cumplida else 'no se cumple'} (meta {meta})"
 
 
 def filas_indicadores(acumulador: Acumulador, config: ConfiguracionCaso) -> list[tuple[str, str]]:

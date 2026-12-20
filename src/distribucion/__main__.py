@@ -31,6 +31,7 @@ def construir_parser() -> argparse.ArgumentParser:
     exp = sub.add_parser("experimentos", help="18 corridas medidas; también escribe equipo.txt junto al CSV")
     exp.add_argument("--salida", default="resultados/mediciones.csv")
     exp.add_argument("--forzar", action="store_true", help="reemplaza el CSV si ya existe")
+    exp.add_argument("--gui", action="store_true", help="mide en la ventana (así se midió el informe)")
     return parser
 
 
@@ -76,8 +77,8 @@ def _simular(args) -> int:
 
     completa = acumulador.jornadas == config.dias
     filas = [("Estado", "completada" if completa else "cancelada"), ("Modo", args.orden)]
-    if es_multi:
-        filas += [("Trabajadores", str(config.trabajadores)), ("Días por lote", numero(config.tamano_lote))]
+    filas += [("Trabajadores", str(config.trabajadores) if es_multi else "no aplica"),
+              ("Días por lote", numero(config.tamano_lote) + ("" if es_multi else " (no aplica)"))]
     filas += [("Semilla", str(config.semilla_base)), ("Tiempo", numero(segundos, 3, "s"))]
     filas += filas_indicadores(acumulador, config)
     ancho = max(len(etiqueta) for etiqueta, _ in filas)
@@ -93,18 +94,27 @@ def _experimentos(args) -> int:
         print(f"Error: {salida} ya existe. Usar otra ruta con --salida o --forzar para reemplazarlo.",
               file=sys.stderr)
         return PARAMETROS_INVALIDOS
+    if args.gui:
+        return _medir_en_gui(args.caso, str(salida))
     cargar_caso(args.caso)  # que un JSON inválido no deje un CSV a medias
     ejecutar_experimentos(args.caso, str(salida))
     escribir_equipo(str(salida.with_name("equipo.txt")))
     return EXITO
 
 
-def _gui(args) -> int:
-    try:
-        from distribucion.gui.app import AplicacionDistribucion
-    except ImportError as error:
-        print(f"Error: este Python no incluye Tkinter ({error}). Ver «Instalación» en README.md.", file=sys.stderr)
+def _medir_en_gui(caso: str, salida: str) -> int:
+    from distribucion.gui.mediciones import MedicionEnGui
+    cargar_caso(caso)
+    medicion = MedicionEnGui(caso, salida)
+    medicion.ejecutar()
+    if not medicion.terminada:
+        print(f"Error: medición incompleta, {salida} no sirve. {medicion.motivo}", file=sys.stderr)
         return FALLO
+    return EXITO
+
+
+def _gui(args) -> int:
+    from distribucion.gui.app import AplicacionDistribucion
     AplicacionDistribucion(args.caso).ejecutar()
     return EXITO
 
@@ -117,6 +127,11 @@ def main(argv=None) -> int:
     except ErrorConfiguracion as error:
         print(f"Error: {error}", file=sys.stderr)
         return PARAMETROS_INVALIDOS
+    except ImportError as error:
+        if "tkinter" not in str(error):
+            raise
+        print(f"Error: este Python no incluye Tkinter ({error}). Ver «Instalación» en README.md.", file=sys.stderr)
+        return FALLO
     except KeyboardInterrupt:
         print("Interrumpido.", file=sys.stderr)
         return CANCELADO

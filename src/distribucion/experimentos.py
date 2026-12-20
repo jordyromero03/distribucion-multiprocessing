@@ -46,6 +46,26 @@ def _correr(config: ConfiguracionCaso, modo: str) -> tuple[Acumulador, float]:
     return acumulador, time.perf_counter() - inicio
 
 
+def fila_csv(config: ConfiguracionCaso, modo: str, trabajadores: int, repeticion: int,
+             acumulador: Acumulador, segundos: float, commit: str) -> dict:
+    ind = Indicadores.desde(acumulador, config)
+    completa = acumulador.rangos == [(0, config.dias)]
+    return {
+        "tamano": config.dias, "modo": modo, "trabajadores": trabajadores,
+        "lote": config.tamano_lote, "semilla": config.semilla_base,
+        "probabilidad": config.probabilidad_incidente,
+        "demora": config.demora_incidente_minutos,
+        "repeticion": repeticion, "dias_completados": acumulador.jornadas,
+        "segundos": f"{segundos:.6f}",
+        "estado": "completada" if completa else "incompleta",
+        "entregas_puntuales_pct": f"{ind.entregas_puntuales_pct:.6f}",
+        "jornadas_puntuales_pct": f"{ind.jornadas_puntuales_pct:.6f}",
+        "retraso_promedio_min": f"{ind.retraso_promedio_entrega_min:.6f}",
+        "costo_promedio_usd": f"{ind.costo_promedio_diario_usd:.6f}",
+        "commit": commit,
+    }
+
+
 def ejecutar_experimentos(ruta_json: str, salida_csv: str) -> None:
     """18 corridas, una configuración a la vez; mide con time.perf_counter()."""
     base = cargar_caso(ruta_json).con(semilla_base=SEMILLA, tamano_lote=LOTE)
@@ -59,22 +79,7 @@ def ejecutar_experimentos(ruta_json: str, salida_csv: str) -> None:
                 config = base.con(dias=tamano, trabajadores=max(1, trabajadores))
                 for repeticion in range(1, REPETICIONES + 1):
                     acumulador, segundos = _correr(config, modo)
-                    ind = Indicadores.desde(acumulador, config)
-                    completa = acumulador.jornadas == tamano and acumulador.rangos == [(0, tamano)]
-                    escritor.writerow({
-                        "tamano": tamano, "modo": modo, "trabajadores": trabajadores,
-                        "lote": LOTE, "semilla": SEMILLA,
-                        "probabilidad": config.probabilidad_incidente,
-                        "demora": config.demora_incidente_minutos,
-                        "repeticion": repeticion, "dias_completados": acumulador.jornadas,
-                        "segundos": f"{segundos:.6f}",
-                        "estado": "completada" if completa else "incompleta",
-                        "entregas_puntuales_pct": f"{ind.entregas_puntuales_pct:.6f}",
-                        "jornadas_puntuales_pct": f"{ind.jornadas_puntuales_pct:.6f}",
-                        "retraso_promedio_min": f"{ind.retraso_promedio_entrega_min:.6f}",
-                        "costo_promedio_usd": f"{ind.costo_promedio_diario_usd:.6f}",
-                        "commit": commit,
-                    })
+                    escritor.writerow(fila_csv(config, modo, trabajadores, repeticion, acumulador, segundos, commit))
                     archivo.flush()
                     print(f"{tamano:>7} {modo:<12} p={trabajadores} rep {repeticion}: {segundos:.4f} s",
                           flush=True)
@@ -90,6 +95,12 @@ def _leer(ruta: str) -> str:
 def _cpu() -> tuple[str, int, int]:
     modelo, fisicos = platform.processor() or platform.machine(), set()
     nucleo = paquete = None
+    if platform.system() == "Darwin":  # platform.processor() solo dice «arm»
+        try:
+            modelo = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True,
+                                    text=True, check=True).stdout.strip() or modelo
+        except (OSError, subprocess.CalledProcessError):
+            pass
     for linea in _leer("/proc/cpuinfo").splitlines():
         clave, _, valor = linea.partition(":")
         clave, valor = clave.strip(), valor.strip()
@@ -119,11 +130,19 @@ def _ram_gb() -> str:
     return "desconocida"
 
 
+MEDICION_SIN_GUI = ("sin GUI, desde `python -m distribucion experimentos`; "
+                    "el tiempo excluye leer el JSON y escribir el CSV.")
+
+
 def escribir_equipo(salida_txt: str) -> None:
     """Entorno de medición: lo pide la guía para que la comparación sea reproducible."""
+    escribir_equipo_con(salida_txt, MEDICION_SIN_GUI)
+
+
+def escribir_equipo_con(salida_txt: str, medicion: str) -> None:
     try:
         import tkinter
-        version_tk = str(tkinter.TkVersion)
+        version_tk = tkinter.Tcl().eval("info patchlevel")
     except ImportError:
         version_tk = "no disponible"
     try:
@@ -143,7 +162,7 @@ def escribir_equipo(salida_txt: str) -> None:
         f"Tk: {version_tk}",
         f"matplotlib: {version_mpl}",
         "Método de inicio de procesos: spawn (multiprocessing.get_context('spawn'))",
-        "Medición: sin GUI, desde `python -m distribucion experimentos`; el tiempo excluye leer el JSON y escribir el CSV.",
+        f"Medición: {medicion}",
         f"Commit medido: {_commit_actual()}",
     ]
     Path(salida_txt).parent.mkdir(parents=True, exist_ok=True)

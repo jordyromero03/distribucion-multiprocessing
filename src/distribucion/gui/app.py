@@ -9,6 +9,7 @@ from typing import Optional
 
 from distribucion.arranque import arrancar
 from distribucion.configuracion import ErrorConfiguracion, cargar_caso
+from distribucion.gui.macos import evitar_app_nap
 from distribucion.gui.formulario import (
     CAMPOS, MULTIPROCESO, SECUENCIAL, Corrida, comparar, leer_parametros)
 from distribucion.multiproceso.coordinador import (
@@ -23,7 +24,7 @@ CERRANDO = "cerrando procesos"
 SONDEO_MS = 20  # con 100 ms la espera pesaría más que el costo de los procesos en corridas cortas
 PAUSA_MS = 1  # devuelve el control a Tk entre bloques de trabajo
 BLOQUE_DIAS = 100
-BLOQUE_S = 0.015  # tiempo máximo de cálculo secuencial entre dos turnos de la ventana
+BLOQUE_S = 0.03  # tiempo máximo de cálculo secuencial entre dos turnos de la ventana
 REFRESCO_S = 0.05  # no redibujar el progreso más de 20 veces por segundo
 ESPERA_FALLO_S = 1.0  # tras un fallo, lo que se espera a los demás trabajadores antes de terminate()
 REVISION_MS = 200  # cada cuánto se mira si hubo Ctrl+C en la terminal
@@ -49,6 +50,7 @@ class AplicacionDistribucion:
         self._ctrl_c = self._cerrada = False
 
         self.raiz = tk.Tk()
+        evitar_app_nap()
         self.raiz.title("Distribución urbana: secuencial y multiproceso")
         self.raiz.protocol("WM_DELETE_WINDOW", self.cerrar)
         self.raiz.report_callback_exception = self._error_inesperado
@@ -107,6 +109,7 @@ class AplicacionDistribucion:
         try:
             self._liberar_procesos()
         finally:
+            self.raiz.update_idletasks()  # en macOS, destruir una ventana sin procesar puede hacer caer a Tk
             self.raiz.destroy()
 
     # --- ejecución ---
@@ -194,10 +197,13 @@ class AplicacionDistribucion:
         self._terminar(ERROR, mensaje)
 
     def _terminar(self, estado: str, mensaje_error: str = "") -> None:
-        acumulador = (self._secuencial or self._coordinador).acumulador
+        coordinador = self._coordinador
+        acumulador = (self._secuencial or coordinador).acumulador
         self._liberar_procesos()
         segundos = time.perf_counter() - self._inicio  # incluye el cierre de procesos, como en los experimentos
         self._secuencial = None
+        if coordinador is not None and coordinador.estado == ERROR:  # cerrar() revisa los códigos de salida
+            estado, mensaje_error = ERROR, mensaje_error or coordinador.mensaje_error
         self._pintar_progreso(acumulador.jornadas)
         self.texto_tiempo.set(numero(segundos, 3, "s"))
         if estado == ERROR:
@@ -349,8 +355,9 @@ class AplicacionDistribucion:
         self._lotes = 0
         self.tabla_resultados.delete(*self.tabla_resultados.get_children())
         es_multi = self.modo == MULTIPROCESO
-        detalle = f", {self.config.trabajadores} trabajadores, lote {self.config.tamano_lote}" if es_multi else ""
-        self.texto_modo.set(f"{self.modo}{detalle}, semilla {self.config.semilla_base}")
+        lote = f"lote {self.config.tamano_lote}"
+        detalle = f"{self.config.trabajadores} trabajadores, {lote}" if es_multi else f"{lote} (no aplica)"
+        self.texto_modo.set(f"{self.modo}, {detalle}, semilla {self.config.semilla_base}")
         self.texto_pids.set("-" if es_multi else "no aplica")
         self.texto_tiempo.set("-")
 

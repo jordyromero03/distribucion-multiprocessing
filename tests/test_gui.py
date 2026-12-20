@@ -1,5 +1,7 @@
 """Bloque 3: formulario, ejecución, cancelación, errores y cierre de la ventana real (se omite sin pantalla)."""
+import gc
 import multiprocessing
+import sys
 import time
 from pathlib import Path
 
@@ -47,13 +49,27 @@ def crear():
             app.cerrar()
         except tk.TclError:
             pass  # la propia prueba ya cerró la ventana
+    apps.clear()
+    # las variables de Tk de las ventanas cerradas se liberan aquí, en el hilo principal; si las libera el
+    # recolector desde el hilo interno de una Queue, ese hilo espera a Tk y los lotes no salen
+    gc.collect()
     assert multiprocessing.active_children() == []
+
+
+def diagnostico(app):
+    c = app._coordinador
+    if c is None:
+        return f"secuencial={app._secuencial is not None}, pendiente={app._pendiente}"
+    return (f"pendiente={app._pendiente}, coordinador={c.estado}, lotes {c._lotes_recibidos}/{c._lotes_totales} "
+            f"enviados {c._lotes_enviados}, centinelas {c._centinelas_enviados}, FIN de {sorted(c._finalizados)}, "
+            f"pids {c.pids}, codigos {[p.exitcode for p in c._procesos]}, "
+            f"after pendientes {app.raiz.tk.call('after', 'info')}")
 
 
 def esperar(app, condicion):
     limite = time.monotonic() + PLAZO_S
     while not condicion():
-        assert time.monotonic() < limite, f"sin respuesta; estado {app.estado}"
+        assert time.monotonic() < limite, f"sin respuesta; estado {app.estado}; {diagnostico(app)}"
         app.raiz.update()
         time.sleep(0.001)
 
@@ -81,8 +97,7 @@ def test_formulario_invalido(textos, clave, valor):
         leer_parametros(textos, cargar_caso(CASO), MULTIPROCESO)
 
 
-def test_mas_lotes_de_los_que_admite_la_cola(textos):
-    """Sin este tope, put() se bloquea en macOS y la ventana queda congelada."""
+def test_demasiados_lotes(textos):
     textos.update(dias=str(MAX_LOTES), tamano_lote="1")
     assert leer_parametros(textos, cargar_caso(CASO), MULTIPROCESO).dias == MAX_LOTES
     textos["dias"] = str(MAX_LOTES + 1)
@@ -232,3 +247,10 @@ def test_error_inesperado_desbloquea_la_ventana(crear, monkeypatch):
     terminar(app)
     assert app.estado == "error" and "inesperado" in app.texto_error.get()
     assert app.boton_secuencial.instate(["!disabled"])
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="App Nap solo existe en macOS")
+def test_macos_no_frena_la_ventana(crear):
+    from distribucion.gui import macos
+    crear()
+    assert macos._actividad is not None
