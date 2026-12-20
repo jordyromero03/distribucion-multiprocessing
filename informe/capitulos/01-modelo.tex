@@ -1,2 +1,156 @@
-\section{Modelo, reglas y validaciones}
-% Autor: Michael. Modelo, indicadores, validaciones 1 a 3, diagrama de clases (texto), preguntas 1, 2, 3 y 6.
+\section{Modelo, reglas y validaciones}\label{sec:modelo}
+% Autor: Michael Lata.
+
+\subsection{Caso y supuestos}
+
+El caso es una distribuidora ficticia de alimentos en Cuenca con dos vehículos (V1 y V2), seis restaurantes por vehículo y doce entregas por jornada.
+Todo sale de \texttt{datos/caso\_distribucion.json}: horarios, rangos de viaje por tramo, descarga, probabilidad y demora de incidente, costos y meta.
+El código no repite ninguno de esos valores como constante; \texttt{cargar\_caso} lee el archivo, pasa las horas a minutos desde medianoche
+(08:00 $\to$ 480, 12:00 $\to$ 720) y valida claves, tipos y rangos (mínimo $\le$ máximo, $0 \le p \le 1$, seis paradas por vehículo y
+paradas encadenadas desde \texttt{DEP}). Cualquier falla sale como \texttt{ErrorConfiguracion} con un mensaje que la GUI muestra tal cual.
+
+Supuestos del modelo: todo cabe en el vehículo, no hay reposición, descansos ni ventanas horarias por cliente, no se regresa al depósito
+(la jornada termina con la sexta descarga) y los tiempos son enteros uniformes en su rango. Los resultados son una estimación bajo estos supuestos.
+
+\subsection{Reglas de una jornada}
+
+Una jornada es un escenario independiente. Se simula con su propio generador \texttt{random.Random(semilla\_base + id\_dia)}, que no depende del
+proceso, del trabajador ni del lote. Para cada vehículo, en el orden del JSON (primero V1, luego V2), el reloj arranca en 480 y por cada parada se
+sortea, siempre y en este orden:
+
+\begin{enumerate}
+  \item viaje: \texttt{randint(viaje\_min, viaje\_max)} del tramo;
+  \item incidente: \texttt{random() < p} (con $p=0$ nunca ocurre, con $p=1$ siempre), y si ocurre se suman 20 min;
+  \item descarga: \texttt{randint(10, 20)}.
+\end{enumerate}
+
+El reloj queda en la hora en que termina la descarga. La entrega es puntual si el reloj es $\le 720$ (el límite es inclusivo); si no, es tardía,
+su retraso es \texttt{reloj $-$ 720} y el vehículo sigue su ruta. El costo del día es $2 \times 60 + 15 \times \text{tardías}$ y la jornada es
+completamente puntual si las 12 entregas lo son.
+
+Los tres sorteos se hacen aunque no haya incidente: \texttt{randint} y \texttt{random} avanzan el mismo generador, así que saltarse uno cambiaría
+todos los valores siguientes del día y el secuencial dejaría de coincidir con el multiproceso.
+
+Minutos, retrasos y costos son enteros. Los acumuladores solo suman enteros, así que el total no depende del orden en que lleguen los lotes; solo los
+promedios finales son decimales.
+
+\subsection{Indicadores}
+
+Con $D$ días completados:
+\begin{itemize}
+  \item entregas puntuales (\%) $= 100 \cdot \text{puntuales} / (12D)$;
+  \item jornadas completamente puntuales (\%) $= 100 \cdot \text{días con 12 puntuales} / D$;
+  \item retraso promedio por entrega (min) $= \sum \text{retrasos} / (12D)$ (las puntuales aportan 0);
+  \item costo promedio diario (USD) $= \sum \text{costos} / D$;
+  \item por ruta: \% de entregas puntuales y número de tardías de V1 y de V2;
+  \item meta: ¿jornadas puntuales $\ge 95\,\%$?
+\end{itemize}
+Si $D = 0$ todo queda como «sin datos» (\texttt{None}). La meta solo se evalúa si se completaron todos los días pedidos: una corrida cancelada
+muestra lo que alcanzó a calcular, pero no se usa para concluir.
+
+Con el caso original (10\,000 días, semilla 2026) el resultado es:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lr}
+\toprule
+Indicador & Valor \\
+\midrule
+Entregas puntuales & 98,68 \% \\
+Jornadas completamente puntuales & 85,00 \% \\
+Retraso promedio por entrega & 0,149 min \\
+Costo promedio diario & 122,38 USD \\
+Entregas puntuales V1 / V2 & 99,20 \% / 98,16 \% \\
+Entregas tardías V1 / V2 & 478 / 1\,106 \\
+Meta del 95 \% & no se cumple \\
+\bottomrule
+\end{tabular}
+\caption{Indicadores del caso original (10\,000 jornadas, semilla 2026).}
+\end{table}
+
+\subsection{Diseño orientado a objetos}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{3.6cm}p{6.2cm}p{4.6cm}}
+\toprule
+Clase & Responsabilidad & No hace \\
+\midrule
+\texttt{Parada}, \texttt{Ruta} & Datos inmutables de un tramo y de la ruta de un vehículo & Calcular nada \\
+\texttt{ConfiguracionCaso} & Caso leído del JSON + parámetros de la corrida; valida; \texttt{con()} da una copia revalidada; \texttt{a\_dict()} lo vuelve serializable & Simular, medir, dibujar \\
+\texttt{SimuladorJornada} & Reglas de una jornada con su semilla; devuelve un \texttt{ResultadoJornada} & Saber de procesos, lotes o GUI \\
+\texttt{ResultadoJornada} & Valor inmutable de un día & Acumular \\
+\texttt{Acumulador} & Sumar jornadas y otros acumuladores (solo enteros), pasar a \texttt{dict} y recordar los rangos de días cubiertos & Calcular porcentajes \\
+\texttt{Indicadores} & Convertir un acumulador en los indicadores de negocio, con «sin datos» & Simular \\
+\texttt{EjecutorSecuencial} & Referencia: avanza por bloques cortos para que la GUI no se congele & Crear procesos \\
+\texttt{CoordinadorMultiproceso} & Procesos, colas, evento, consolidación, cancelación y cierre & Tocar widgets \\
+\texttt{AplicacionDistribucion} & Entradas, botones y progreso (solo en el proceso principal) & Simular \\
+\bottomrule
+\end{tabular}
+\caption{Responsabilidades de las clases.}
+\end{table}
+
+El mismo \texttt{SimuladorJornada} lo usan el secuencial y cada trabajador; por eso las reglas existen en un solo lugar. Al trabajador le llega
+la configuración como \texttt{dict} y la reconstruye con \texttt{ConfiguracionCaso.desde\_dict}. El diagrama de clases final está en la sección de interfaz y reproducibilidad.
+
+\subsection{Validaciones del modelo}
+
+\textbf{Validación 1 (ruta a mano, \texttt{tests/test\_manual.py}).} Para controlar los valores se usa una ruta de una parada por vehículo con
+\texttt{viaje\_min = viaje\_max}, \texttt{descarga\_min = descarga\_max = 10} y $p = 0$: el azar no tiene nada que elegir y el reloj se calcula a mano.
+\begin{itemize}
+  \item V1 con viaje 230: $480 + 230 + 10 = 720$ $\to$ puntual, retraso 0, costo 120.
+  \item V2 con viaje 231: $480 + 231 + 10 = 721$ $\to$ tardía, retraso 1, costo $120 + 15 = 135$.
+  \item V1 con dos paradas de 200 y V2 con una de 30: V1 entrega a las 690 y 900 (retraso 180) y V2 a las 520, o sea V2 arranca a las 08:00 y no
+        hereda el reloj de V1.
+  \item V1 con tres paradas (230, 10, 10): 720, 740 y 760; la ruta sigue después del límite y los retrasos se suman (20 + 40 = 60).
+\end{itemize}
+
+\textbf{Validación 2, parte del modelo (\texttt{tests/test\_equivalencia.py}).} Con 1\,000 días: el mismo día da el mismo resultado desde dos
+simuladores distintos; simular los días al revés, o por bloques de 7, o sumar acumuladores parciales de 300 días pasando por \texttt{dict} da exactamente
+el mismo acumulador que la corrida normal. La comparación contra el multiproceso con 1 y 2 trabajadores está en la sección de multiproceso.
+
+\textbf{Validación 3 (23 días, lote 10).} Los rangos que guarda el \texttt{Acumulador} permiten comprobar que los días 0 a 22 aparecen una sola vez;
+la prueba la detalla la sección de multiproceso.
+
+Además \texttt{tests/test\_configuracion.py} cubre archivo ausente, JSON roto, clave faltante, viaje con mínimo mayor que máximo, paradas no
+encadenadas, rutas sin seis paradas, horas mal escritas y parámetros fuera de rango (días 0, semilla negativa, $p = 1{,}5$, etc.).
+
+\subsection{Análisis}
+
+\paragraph{1. ¿Se alcanza el 95\,\%? ¿Qué ruta concentra los incumplimientos?}
+No. Aunque el 98,68\,\% de las entregas llega a tiempo, solo el 85,00\,\% de las jornadas tiene las doce puntuales: basta una entrega tardía para que
+el día no cuente. V2 concentra los problemas: tiene 1\,106 tardías frente a 478 de V1, y de los 1\,500 días que fallan, 1\,027 fallan solo por V2,
+419 solo por V1 y 54 por ambos. La razón es la holgura: el viaje esperado de V2 suma 115 min contra 105 de V1, y con seis descargas de 15 min en promedio
+y el incidente esperado ($6 \times 0{,}1 \times 20 = 12$ min) a V1 le sobran unos 33 min y a V2 unos 23 min de las cuatro horas.
+
+El factor que más pesa son los incidentes: con $p = 0$ las jornadas puntuales serían 99,98\,\%, con $p = 0{,}05$ serían 94,66\,\% y con la
+demora reducida a 10 min (y $p = 0{,}1$) serían 98,29\,\%. Para la empresa eso sugiere atacar primero la ruta de V2 (salir antes, mover un cliente a V1
+o reducir su recorrido) y los incidentes, antes que pagar un tercer vehículo.
+
+Limitaciones: los tiempos son uniformes e independientes entre tramos (en la realidad el tráfico de un día afecta a todos los tramos), no hay ventanas
+por cliente, ni capacidad, ni retorno al depósito, y los rangos son didácticos. El 85\,\% es una estimación bajo estos supuestos, no un pronóstico.
+
+\paragraph{2. ¿Por qué los escenarios se pueden paralelizar? ¿Vehículo, jornada, lote o proceso?}
+Cada jornada es independiente: tiene su propia semilla, no lee nada de otra jornada y no escribe nada compartido; solo produce números que se suman.
+Por eso la unidad natural es la jornada. Paralelizar por vehículo no sirve: hay solo dos, tienen trabajo distinto y comparten el generador del día
+(dividirlos rompería el orden de sorteos). Paralelizar por viaje es un grano demasiado fino: cada viaje son microsegundos y el costo de mandarlo por
+una cola sería mayor que el cálculo. Por eso las jornadas se agrupan en lotes de días consecutivos: el lote fija cuántas veces se paga la comunicación
+(un mensaje por lote en vez de uno por día) y cada proceso trabajador toma lotes de la cola hasta que se acaban.
+
+\paragraph{3. ¿Se obtienen los mismos resultados? ¿Cómo?}
+Sí, y exactamente iguales en los campos enteros. Tres decisiones lo garantizan: (a) la semilla de cada día es \texttt{semilla\_base + id\_dia}, así el
+día $k$ da lo mismo sin importar qué proceso lo calcule ni cuándo; (b) el orden de sorteos (viaje, incidente, descarga) es fijo y los tres se hacen
+siempre, y el secuencial y los trabajadores usan la misma clase \texttt{SimuladorJornada}; (c) los acumuladores son enteros, y la suma de enteros no
+depende del orden de llegada de los lotes. La evidencia son las pruebas de equivalencia (sección de multiproceso) y las 18 corridas del
+sección~\ref{sec:experimentos}, donde los indicadores son idénticos entre modos del mismo tamaño.
+
+\paragraph{6. ¿Qué responsabilidades se asignaron a cada clase y por qué? ¿Qué alternativa se descartó?}
+La separación de la tabla de diseño responde a una necesidad concreta: el trabajador corre en otro proceso (\texttt{spawn}) y solo puede recibir
+datos serializables. Por eso la lógica (configuración, simulador, acumulador, indicadores) no conoce widgets ni procesos y se reutiliza igual en el
+secuencial, en los trabajadores y en las pruebas; la GUI solo arma una configuración con \texttt{con()} y muestra \texttt{Indicadores}.
+\texttt{ConfiguracionCaso} es inmutable para que nadie la cambie a mitad de una corrida.
+
+Se descartaron dos alternativas. La primera, un objeto \texttt{Vehiculo} con su propio \texttt{Random}: parece más «orientado a objetos», pero el
+resultado dependería de cuántos vehículos se crearon antes y en qué orden, y se pierde la reproducibilidad por día. La segunda, una sola clase
+\texttt{Simulacion} que mezcle el cálculo con la ventana: es más corta al inicio, pero no se puede mandar a otro proceso ni probar sin abrir la GUI.

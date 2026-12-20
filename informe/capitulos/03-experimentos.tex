@@ -1,2 +1,60 @@
-\section{Experimentos y análisis}
-% Autor: Michael. Entorno, tabla y gráfica, S y E, pregunta 4 con datos.
+\section{Experimentos y análisis}\label{sec:experimentos}
+% Autor: Michael Lata.
+
+\subsection{Diseño de las corridas}
+
+Se hicieron 18 corridas completas: $N = 10\,000$ y $N = 100\,000$ días, cada una en secuencial, multiproceso con 1 trabajador y multiproceso con
+2 trabajadores, tres repeticiones por modo. Parámetros fijos: semilla 2026, lote 100, $p = 0{,}10$, demora 20 min y el JSON original.
+Se corrieron sin GUI con \texttt{python -m distribucion experimentos}, una configuración a la vez, en el mismo equipo y sin otras cargas pesadas.
+Los datos crudos están en \texttt{resultados/mediciones.csv} y la tabla y gráficas salen solas de ese archivo con \texttt{scripts/graficas.py}.
+
+\textbf{Qué entra en el tiempo} (\texttt{time.perf\_counter()}): en multiproceso, desde antes de crear los procesos y despachar los lotes hasta después
+de recibir y consolidar todos los resultados y cerrar procesos y colas; en secuencial, la preparación, el cálculo y la consolidación equivalentes.
+\textbf{Qué no entra}: leer el JSON, escribir el CSV, las gráficas y la presentación.
+
+\subsection{Entorno}
+
+% TODO(Michael): copiar de resultados/equipo.txt al medir
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+SO & Linux 7.3.8 (CachyOS) \\
+CPU & Intel Core i7-13650HX (14 núcleos físicos, 20 lógicos) \\
+RAM & 16 GB \\
+Python / Tk & 3.14.10 / 8.6 \\
+Inicio de procesos & \texttt{spawn} \\
+Commit medido & \texttt{TODO} \\
+\bottomrule
+\end{tabular}
+\caption{Equipo de medición (\texttt{resultados/equipo.txt}).}
+\end{table}
+
+\subsection{Resultados}
+
+\begin{table}[H]
+\centering
+\small
+\input{../resultados/metricas.tex}
+\caption{Tiempos (promedio, mínimo y máximo de 3 repeticiones), rendimiento $N/T$, aceleración $S = T_s/T_p$ y eficiencia $E = S/p$.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../resultados/tiempos.png}
+\caption{Tiempo de ejecución por modo y tamaño.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\linewidth]{../resultados/aceleracion.png}
+\includegraphics[width=0.49\linewidth]{../resultados/eficiencia.png}
+\caption{Aceleración y eficiencia con 1 y 2 trabajadores.}
+\end{figure}
+
+Los indicadores de negocio son idénticos en las 18 filas del mismo tamaño (el script lo verifica antes de graficar), lo que confirma la equivalencia
+también a escala de las corridas medidas.
+
+\subsection{Pregunta 4: tiempo, rendimiento, aceleración y eficiencia}
+
+% TODO(Michael): completar con los números reales del CSV
