@@ -5,7 +5,7 @@
 
 Se hicieron 18 corridas completas: $N = 10\,000$ y $N = 100\,000$ días, cada una en secuencial, multiproceso con 1 trabajador y multiproceso con
 2 trabajadores, tres repeticiones por modo. Parámetros fijos: semilla 2026, lote 100, $p = 0{,}10$, demora 20 min y el JSON original.
-Se corrieron sin GUI llamando a \texttt{ejecutar\_experimentos} (lo mismo que hace \texttt{python -m distribucion experimentos}), una configuración a la vez, en el mismo equipo, enchufado, en perfil de alto rendimiento y con Ollama y demás programas pesados detenidos.
+Se corrieron sin GUI llamando a \texttt{ejecutar\_experimentos} (lo mismo que hará \texttt{python -m distribucion experimentos}, que se integra en el CLI), una configuración a la vez, en el mismo equipo, enchufado, en perfil de alto rendimiento y con Ollama y demás programas pesados detenidos.
 Los datos crudos están en \texttt{resultados/mediciones.csv} y la tabla y gráficas salen solas de ese archivo con \texttt{scripts/graficas.py}.
 
 \textbf{Qué entra en el tiempo} (\texttt{time.perf\_counter()}): en multiproceso, desde antes de crear los procesos y despachar los lotes hasta después
@@ -73,7 +73,7 @@ principal, que crea los trabajadores, despacha los lotes, recibe y suma los acum
 la eficiencia ya es menor que 1 (0,66 y 0,91), lo que mide solo el costo de usar procesos sin ningún beneficio. El lote de 100 días mantiene baja la
 serialización: cada mensaje lleva un acumulador de pocos enteros, no los resultados de cada viaje o descarga.
 
-\textbf{Estabilidad.} Las tres repeticiones de cada modo difieren en menos de 5\,ms (barras mín–máx de la figura), así que las diferencias entre modos
+\textbf{Estabilidad.} Las tres repeticiones de cada modo difieren en menos de 10\,ms (barras mín–máx de la figura), así que las diferencias entre modos
 no son ruido. Las mediciones son sin GUI; con la interfaz abierta habría que sumar el costo de actualizar el progreso con \texttt{after}, que no
 entra en estos tiempos.
 
