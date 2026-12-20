@@ -1,2 +1,144 @@
-\section{Interfaz gráfica y reproducibilidad}
-% Autor: Andrés. Capturas, instalación, ejecución, pruebas, diagrama de clases final.
+\section{Interfaz gráfica y reproducibilidad}\label{sec:gui}
+% Autor: Andrés Morocho.
+
+\subsection{Ventana}
+
+La interfaz usa Tkinter y vive solo en el proceso principal; los trabajadores nunca la reciben ni la importan. Tiene cuatro zonas: parámetros,
+ejecución, resultados y comparación. Solo se editan seis parámetros: días, semilla, trabajadores, días por lote, probabilidad y demora de incidente. Rutas,
+horarios y costos se leen del JSON.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\linewidth]{../resultados/validacion/gui-1-inicial.png}\hfill
+\includegraphics[width=0.49\linewidth]{../resultados/validacion/gui-3-en-curso.png}
+\caption{Estado inicial (izquierda) y multiproceso en curso con los controles bloqueados y los PID visibles (derecha).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\linewidth]{../resultados/validacion/gui-2-secuencial.png}\hfill
+\includegraphics[width=0.49\linewidth]{../resultados/validacion/gui-4-multiproceso-comparacion.png}
+\caption{Resultado secuencial (izquierda) y multiproceso con la comparación de tiempos (derecha), 100\,000 días.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\linewidth]{../resultados/validacion/gui-5-cancelada.png}\hfill
+\includegraphics[width=0.49\linewidth]{../resultados/validacion/gui-6-error-validacion.png}
+\caption{Corrida cancelada, sin evaluar la meta (izquierda), y parámetro inválido que no inicia la ejecución (derecha).}
+\end{figure}
+
+Las capturas se tomaron en el mismo equipo de las mediciones (Apple M1). Sus tiempos son de corridas sueltas; los que se analizan están en la
+sección~\ref{sec:experimentos}.
+
+\subsection{Decisiones de la interfaz}
+
+\paragraph{No congelarse.} Nada bloquea el bucle de Tk. El secuencial calcula bloques de unos 30\,ms con \texttt{EjecutorSecuencial.avanzar} y
+devuelve el control con \texttt{after} \citep{pytkinter}. El multiproceso llama a \texttt{sondear()}, que no bloquea, cada 20\,ms. Se eligieron 20\,ms y no 100\,ms porque con 10\,000
+días toda la corrida dura cerca de 0,1\,s y la espera del sondeo distorsionaría el tiempo mostrado. El progreso se redibuja como máximo 20 veces por segundo.
+
+Para comprobarlo se programó un «latido» cada 10\,ms mientras se simulaban 100\,000 días y cambiaba el tamaño de la ventana. La mayor espera entre latidos
+fue de 44\,ms en secuencial y 17\,ms en multiproceso (\texttt{resultados/validacion/ventana.txt}).
+
+\paragraph{Una ejecución a la vez.} Al iniciar se deshabilitan las entradas y los dos botones de ejecución; solo queda activo \emph{Cancelar}. Además,
+el método que inicia una corrida no hace nada si ya hay otra.
+
+\paragraph{Comparación válida.} La tabla guarda la última corrida \emph{completa} de cada modo. $S$ y $E$ se muestran solo si ambas resolvieron el
+mismo problema (días, semilla, probabilidad y demora). Los trabajadores y el lote pueden variar, porque cambian el reparto y no el resultado. La ventana también
+compara los acumuladores y avisa si no son idénticos. Una corrida cancelada no entra en la tabla ni evalúa la meta.
+
+\paragraph{Errores.} Archivo ausente, JSON mal formado, parámetros fuera de rango y fallos de un trabajador se muestran en la misma ventana. Una excepción
+inesperada libera los procesos y desbloquea los controles.
+
+\paragraph{Cierre.} Al cerrar la ventana se activa la cancelación, se llama a \texttt{cerrar()} del coordinador y solo después se destruye la ventana. En la prueba
+con 3\,000\,000 de días, los dos trabajadores aparecen en \texttt{ps} antes del cierre y ninguno después.
+
+\paragraph{App Nap.} macOS frena los temporizadores de una aplicación que no está en primer plano. Con eso, la ventana y las mediciones se volvían
+varias veces más lentas al cambiar a otra aplicación. Mientras la ventana está abierta, la aplicación le indica al sistema que está haciendo un cálculo
+pedido por el usuario (\texttt{gui/macos.py}); en los demás sistemas no hace nada.
+
+\paragraph{Medición con la ventana.} \texttt{gui/mediciones.py} (\texttt{MedicionEnGui}) hace las 18 corridas de la sección~\ref{sec:experimentos}
+con los mismos campos y botones que una persona. Toma el tiempo que la ventana registra para cada corrida completa y lo guarda en el CSV.
+
+\paragraph{Recorrido de un usuario.} \texttt{tests/test\_usuario.py} maneja la ventana con clics y teclado: valores válidos e inválidos en cada campo,
+todos los órdenes de ejecución, cancelar en distintos momentos, cerrar en cada estado y secuencias de acciones al azar. Así se encontraron y corrigieron estos fallos: Ctrl+C en la terminal
+no cerraba la ventana; al matar un trabajador desde fuera, la ventana podía congelarse; si el sistema no permitía crear todos los procesos, el programa no terminaba
+al salir; con más de 32\,767 lotes la ventana se bloqueaba al iniciar; y la barra de progreso del multiproceso iba atrasada respecto al cálculo. Los tres últimos
+se corrigieron en el coordinador y en el trabajador (sección~\ref{sec:multiproceso}).
+
+\subsection{Diagrama de clases final}
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize\ttfamily,
+  clase/.style={draw, rectangle split, rectangle split parts=2, text width=4.7cm, align=left, inner sep=4pt, fill=white},
+  usa/.style={-{Stealth[length=2.4mm]}},
+  dep/.style={-{Stealth[length=2.4mm]}, dashed},
+  comp/.style={-{Diamond[open,length=3mm,width=2mm]}},
+  rot/.style={font=\scriptsize\rmfamily, fill=white, inner sep=1.5pt}]
+\node[clase] (med) at (-7,0) {\textbf{MedicionEnGui}\nodepart{two}salida, terminada\\ejecutar()};
+\node[clase] (app) at (0,0) {\textbf{AplicacionDistribucion}\nodepart{two}ultimas, estado, config\\ejecutar(), cancelar(), cerrar()};
+\node[clase] (sec) at (-7,-3) {\textbf{EjecutorSecuencial}\nodepart{two}acumulador, terminado\\avanzar(max\_dias)};
+\node[clase] (coo) at (0,-3) {\textbf{CoordinadorMultiproceso}\nodepart{two}acumulador, estado, pids\\iniciar(), sondear(), esperar()\\cancelar(), cerrar()};
+\node[clase] (cor) at (7,-3) {\textbf{Corrida}\nodepart{two}modo, config, acumulador,\\segundos, procesos};
+\node[clase] (sim) at (-7,-6.2) {\textbf{SimuladorJornada}\nodepart{two}config\\simular(id\_dia)};
+\node[clase] (tra) at (0,-6.2) {\textbf{trabajar()} {\rmfamily (función)}\nodepart{two}{\rmfamily se ejecuta en cada \texttt{Process}}\\{\rmfamily toma lotes, devuelve acumuladores}};
+\node[clase] (est) at (7,-6.2) {\textbf{EstadoEjecucion}\nodepart{two}estado, dias\_completados,\\lotes\_recibidos, mensaje\_error};
+\node[clase] (res) at (-7,-9.4) {\textbf{ResultadoJornada}\nodepart{two}id\_dia, costo\_usd,\\retraso\_total\_min, jornada\_puntual};
+\node[clase] (acu) at (0,-9.4) {\textbf{Acumulador}\nodepart{two}jornadas, puntuales, rangos...\\agregar(), sumar(), a\_dict()};
+\node[clase] (ind) at (7,-9.4) {\textbf{Indicadores}\nodepart{two}porcentajes, meta\_cumplida\\desde(acumulador, config)};
+\node[clase] (par) at (-7,-12.4) {\textbf{Parada}\nodepart{two}cliente\_id, origen\_id,\\viaje\_min/max\_minutos};
+\node[clase] (rut) at (0,-12.4) {\textbf{Ruta}\nodepart{two}vehiculo\_id, paradas};
+\node[clase] (con) at (7,-12.4) {\textbf{ConfiguracionCaso}\nodepart{two}dias, semilla\_base, rutas...\\con(), validar(), a\_dict()};
+\draw[usa] (med) -- node[rot]{maneja} (app);
+\draw[usa] ([yshift=-4mm]app.west) -- ++(-1.2,0) |- ([yshift=4mm]sec.east);
+\draw[usa] (app) -- (coo);
+\draw[usa] (app.east) -| node[rot,pos=0.25]{0..2} (cor.north);
+\draw[usa] (sec) -- (sim);
+\draw[dep] (coo) -- node[rot]{crea procesos} (tra);
+\draw[dep] (coo.south east) -- node[rot]{devuelve} (est.north west);
+\draw[usa] (tra) -- (sim);
+\draw[dep] (sim) -- node[rot]{produce} (res);
+\draw[usa] (tra) -- (acu);
+\draw[usa] (sec.south east) -- ++(0.75,-0.4) |- ([yshift=3mm]acu.west);
+\draw[usa] ([yshift=-3mm]coo.east) -- ++(0.55,0) |- ([yshift=3mm]acu.east);
+\draw[usa] (cor.west) -- ++(-0.95,0) |- ([yshift=0mm]acu.east);
+\draw[dep] ([yshift=-3mm]acu.west) -- node[rot]{agrega} ([yshift=-3mm]res.east);
+\draw[dep] ([yshift=-3mm]ind.west) -- node[rot]{resume} ([yshift=-3mm]acu.east);
+\draw[dep] (ind) -- (con);
+\draw[comp] (rut) -- node[rot]{2} (con);
+\draw[comp] (par) -- node[rot]{6} (rut);
+\end{tikzpicture}}
+\caption{Clases del código entregado. Línea continua: usa o contiene; discontinua: crea, produce o consulta; rombo: agregación. Se omite que
+\texttt{SimuladorJornada}, los dos ejecutores, \texttt{Corrida} y la aplicación también guardan una \texttt{ConfiguracionCaso}.}
+\end{figure}
+
+La ventana no calcula nada: arma una configuración, delega en un ejecutor y muestra el resultado. La lectura del formulario y la comparación están en
+\texttt{gui/formulario.py}, sin widgets, y los textos de resultados en \texttt{presentacion.py}, que comparten la ventana y la terminal. Por eso se prueban sin abrir una ventana.
+
+\subsection{Instalación, ejecución y pruebas}
+
+Se necesita Python 3.11 o superior con Tkinter; las bibliotecas tienen versión exacta en \texttt{requirements.txt}. Desde la carpeta del repositorio:
+
+\begin{lstlisting}[basicstyle=\small\ttfamily,frame=single,columns=fullflexible,keepspaces=true]
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+export PYTHONPATH=src
+python -m distribucion gui
+python -m distribucion secuencial --dias 10000
+python -m distribucion multiproceso --dias 100000 --trabajadores 2
+pytest
+python -m distribucion experimentos --gui --salida mis_resultados/mediciones.csv
+\end{lstlisting}
+
+El \texttt{README.md} detalla la instalación de Tkinter por sistema, las opciones y la generación de gráficas. La orden \texttt{experimentos} no reemplaza un CSV existente, para no
+perder las mediciones del informe. \texttt{Ctrl+C} cancela de forma cooperativa y muestra las jornadas completadas. Sin \texttt{--gui}, la orden mide sin ventana, como en las series de referencia.
+
+En la suite pasan 240 pruebas en macOS con Python 3.13.18, sin fallos; la salida está en \texttt{resultados/validacion.txt} y el detalle por caso en
+\texttt{docs/VALIDACION.md}. De ellas, 142 cubren la ventana y la terminal. Con 10\,000 días y semilla 2026, macOS con Python 3.13 da los mismos indicadores
+que Linux con Python 3.14 (98,68\,\% de entregas y 85,00\,\% de jornadas puntuales; 478 y 1\,106 tardías en V1 y V2).
+
+\paragraph{Versión evaluada.} Repositorio: \url{https://github.com/jordyromero03/distribucion-multiprocessing}, etiqueta \texttt{entrega}. El código fuente
+es el del commit \texttt{5b6cc91}, el mismo de las mediciones; los commits posteriores solo cambian pruebas, documentación, evidencias e informe.

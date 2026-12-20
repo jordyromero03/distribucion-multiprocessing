@@ -2,7 +2,7 @@ LOTE = "LOTE"
 RESULTADO = "RESULTADO"
 ERROR = "ERROR"
 FIN = "FIN"
-# cola_tareas:     (LOTE, lote_id, dia_inicio, dia_fin_exclusivo) y un None por trabajador
+# cola_tareas:     (LOTE, lote_id, dia_inicio, dia_fin_exclusivo) y un None por trabajador al final o al cancelar
 # cola_resultados: (RESULTADO, lote_id, pid, dia_inicio, dias_hechos, acumulador_dict)
 #                  (ERROR, pid, lote_id, texto)
 #                  (FIN, pid)

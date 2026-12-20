@@ -202,3 +202,39 @@ def test_json_con_codificacion_invalida_lanza_error_configuracion(tmp_path):
     archivo.write_bytes('{"descripcion": "Cuenca ñ"}'.encode("latin-1"))
     with pytest.raises(ErrorConfiguracion):
         cargar_caso(str(archivo))
+
+
+GUION_MATAR = """
+import os, signal, sys, time
+from distribucion.configuracion import cargar_caso
+from distribucion.multiproceso.coordinador import CoordinadorMultiproceso
+
+if __name__ == "__main__":
+    caso = cargar_caso(sys.argv[1]).con(dias=3_000_000, tamano_lote=100, trabajadores=2)
+    for vuelta in range(6):
+        c = CoordinadorMultiproceso(caso)
+        c.iniciar()
+        while c.sondear().dias_completados == 0:
+            c.esperar()
+        os.kill(c.pids[0], signal.SIGKILL)  # muere en cualquier punto, quizá con un candado tomado
+        if vuelta % 2:
+            c.cancelar()  # antes de que el principal sepa que murió
+        while c.sondear().estado == "ejecutando":
+            c.esperar()
+        c.cerrar()
+        assert c.estado in ("error", "cancelada"), c.estado
+    print("ok")
+"""
+
+
+def test_matar_un_trabajador_nunca_bloquea_al_principal(tmp_path, ruta_caso):
+    """En un proceso aparte: si el principal se bloquea, la prueba falla por tiempo en vez de colgarse."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+    guion = tmp_path / "matar.py"
+    guion.write_text(GUION_MATAR, encoding="utf-8")
+    r = subprocess.run([sys.executable, str(guion), ruta_caso], capture_output=True, text=True, timeout=150,
+                       env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")})
+    assert r.stdout.strip() == "ok", r.stderr[-2000:]

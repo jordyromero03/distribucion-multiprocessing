@@ -1,4 +1,5 @@
 import os
+import sys
 import traceback
 
 from distribucion.configuracion import ConfiguracionCaso
@@ -6,9 +7,14 @@ from distribucion.multiproceso.mensajes import ERROR, FIN, RESULTADO
 from distribucion.resultados import Acumulador
 from distribucion.simulador import SimuladorJornada
 
+INTERVALO_GIL_S = 0.0002
+
 
 def trabajar(config_dict: dict, cola_tareas, cola_resultados, evento_cancelar) -> None:
     """Función de nivel módulo para multiprocessing.Process (spawn). Solo recibe datos serializables."""
+    # El hilo interno de la Queue necesita el GIL para enviar cada resultado; con el intervalo por omisión (5 ms)
+    # el cálculo lo acapara, los resultados salen a unos 200 por segundo y el progreso de la GUI se atrasa.
+    sys.setswitchinterval(INTERVALO_GIL_S)
     pid = os.getpid()
     lote_actual = None
     try:
