@@ -62,7 +62,7 @@ Otro caso: `python -m distribucion --caso otro.json secuencial` (la opción va a
 pytest
 ```
 
-Las pruebas de la GUI abren ventanas durante unos segundos; en un equipo sin pantalla se omiten.
+Las pruebas de la GUI abren y cierran ventanas durante cerca de un minuto; conviene no usar el equipo mientras tanto; en un equipo sin pantalla se omiten.
 La tabla de validaciones está en [docs/VALIDACION.md](docs/VALIDACION.md), la salida completa en `resultados/validacion.txt` y las capturas en `resultados/validacion/`.
 
 ## Repetir los experimentos
@@ -93,6 +93,6 @@ También compila con `latexmk -pdf informe.tex`. El resultado es `informe/inform
 | `src/distribucion/secuencial.py` | Referencia secuencial por bloques |
 | `src/distribucion/multiproceso/` | Lotes, trabajador y coordinador (`Process`, `Queue`, `Event`) |
 | `src/distribucion/gui/` | Ventana (`app.py`) y lógica del formulario sin widgets (`formulario.py`) |
-| `src/distribucion/limites.py`, `presentacion.py` | Topes del multiproceso y textos comunes a la GUI y la terminal |
+| `src/distribucion/limites.py`, `arranque.py`, `presentacion.py` | Topes, arranque del multiproceso y textos comunes a la GUI y la terminal |
 | `src/distribucion/experimentos.py`, `scripts/` | Mediciones y gráficas |
 | `tests/` | Pruebas automáticas |
