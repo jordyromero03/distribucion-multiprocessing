@@ -90,3 +90,20 @@ def test_codigos_de_salida_se_verifican_al_cerrar(ruta_caso):
         c.esperar()
     c.cerrar()
     assert c.estado == "error" and "códigos de salida" in c.mensaje_error
+
+
+def test_el_progreso_sigue_al_calculo(ruta_caso):
+    """Sin ceder el GIL en el trabajador, los resultados quedaban retenidos y llegaban de golpe al final."""
+    config = cargar_caso(ruta_caso).con(dias=400_000, tamano_lote=100, trabajadores=2)
+    c = CoordinadorMultiproceso(config)
+    inicio = time.perf_counter()
+    c.iniciar()
+    al_80 = None
+    while c.sondear().estado == EJECUTANDO:
+        if al_80 is None and c.acumulador.jornadas >= 0.8 * config.dias:
+            al_80 = time.perf_counter() - inicio
+        time.sleep(0.02)  # como la GUI: un sondeo cada 20 ms
+    total = time.perf_counter() - inicio
+    c.cerrar()
+    assert c.estado == COMPLETADA
+    assert al_80 is not None and al_80 < 0.93 * total, f"80 % consolidado a los {al_80:.2f} s de {total:.2f} s"
