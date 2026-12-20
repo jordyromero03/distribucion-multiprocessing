@@ -43,7 +43,7 @@ Con $D$ días completados:
   \item retraso promedio por entrega (min) $= \sum \text{retrasos} / (12D)$ (las puntuales aportan 0);
   \item costo promedio diario (USD) $= \sum \text{costos} / D$;
   \item por ruta: \% de entregas puntuales y número de tardías de V1 y de V2;
-  \item meta: ¿jornadas puntuales $\ge 95\,\%$?
+  \item meta: ¿jornadas puntuales $\ge 95\%$?
 \end{itemize}
 Si $D = 0$ todo queda como «sin datos» (\texttt{None}). La meta solo se evalúa si se completaron todos los días pedidos: una corrida cancelada
 muestra lo que alcanzó a calcular, pero no se usa para concluir.
@@ -118,18 +118,18 @@ encadenadas, rutas sin seis paradas, horas mal escritas y parámetros fuera de r
 
 \subsection{Análisis}
 
-\paragraph{1. ¿Se alcanza el 95\,\%? ¿Qué ruta concentra los incumplimientos?}
-No. Aunque el 98,68\,\% de las entregas llega a tiempo, solo el 85,00\,\% de las jornadas tiene las doce puntuales: basta una entrega tardía para que
+\paragraph{1. ¿Se alcanza el 95\%? ¿Qué ruta concentra los incumplimientos?}
+No. Aunque el 98,68\% de las entregas llega a tiempo, solo el 85,00\% de las jornadas tiene las doce puntuales: basta una entrega tardía para que
 el día no cuente. V2 concentra los problemas: tiene 1\,106 tardías frente a 478 de V1, y de los 1\,500 días que fallan, 1\,027 fallan solo por V2,
 419 solo por V1 y 54 por ambos. La razón es la holgura: el viaje esperado de V2 suma 115 min contra 105 de V1, y con seis descargas de 15 min en promedio
 y el incidente esperado ($6 \times 0{,}1 \times 20 = 12$ min) a V1 le sobran unos 33 min y a V2 unos 23 min de las cuatro horas.
 
-El factor que más pesa son los incidentes: con $p = 0$ las jornadas puntuales serían 99,98\,\%, con $p = 0{,}05$ serían 94,66\,\% y con la
-demora reducida a 10 min (y $p = 0{,}1$) serían 98,29\,\%. Para la empresa eso sugiere atacar primero la ruta de V2 (salir antes, mover un cliente a V1
+El factor que más pesa son los incidentes: con $p = 0$ las jornadas puntuales serían 99,98\%, con $p = 0{,}05$ serían 94,66\% y con la
+demora reducida a 10 min (y $p = 0{,}1$) serían 98,29\%. Para la empresa eso sugiere atacar primero la ruta de V2 (salir antes, mover un cliente a V1
 o reducir su recorrido) y los incidentes, antes que pagar un tercer vehículo.
 
 Limitaciones: los tiempos son uniformes e independientes entre tramos (en la realidad el tráfico de un día afecta a todos los tramos), no hay ventanas
-por cliente, ni capacidad, ni retorno al depósito, y los rangos son didácticos. El 85\,\% es una estimación bajo estos supuestos, no un pronóstico.
+por cliente, ni capacidad, ni retorno al depósito, y los rangos son didácticos. El 85\% es una estimación bajo estos supuestos, no un pronóstico.
 
 \paragraph{2. ¿Por qué los escenarios se pueden paralelizar? ¿Vehículo, jornada, lote o proceso?}
 Cada jornada es independiente: tiene su propia semilla, no lee nada de otra jornada y no escribe nada compartido; solo produce números que se suman.

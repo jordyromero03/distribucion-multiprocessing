@@ -40,6 +40,14 @@ def verificar(filas: list[dict]) -> None:
     for tamano, distintos in por_tamano.items():
         if len(distintos) != 1:
             raise SystemExit(f"Indicadores distintos entre modos con N = {tamano}: se rompió la equivalencia.")
+    esperadas = {(str(t), m, str(w), str(r)) for t in (10_000, 100_000)
+                 for m, w in (("secuencial", 0), ("multiproceso", 1), ("multiproceso", 2))
+                 for r in (1, 2, 3)}
+    presentes = {(f["tamano"], f["modo"], f["trabajadores"], f["repeticion"]) for f in filas}
+    faltan = sorted(esperadas - presentes)
+    if faltan:
+        print(f"ATENCIÓN: el CSV no tiene las 18 corridas de la guía (faltan {len(faltan)}); "
+              "las tablas y gráficas NO sirven como resultado final.", file=sys.stderr)
     print(f"OK: {len(filas)} corridas completas; indicadores idénticos entre modos para cada N.")
 
 
