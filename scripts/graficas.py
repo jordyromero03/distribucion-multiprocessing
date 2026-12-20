@@ -136,10 +136,10 @@ def main() -> None:
     escribir_tablas(datos, ruta.parent)
     graficar(datos, ruta.parent)
     for d in datos:
+        s = "--" if d["aceleracion"] is None else f"{d['aceleracion']:.3f}"
+        e = "--" if d["eficiencia"] is None else f"{d['eficiencia']:.3f}"
         print(f"N={d['tamano']:>7} {etiqueta(d['modo'], d['trabajadores']):<17} "
-              f"T={d['promedio_s']:.4f}s  días/s={d['rendimiento_dias_s']:,.0f}  "
-              f"S={'--' if d['aceleracion'] is None else f'{d[\'aceleracion\']:.3f}'}  "
-              f"E={'--' if d['eficiencia'] is None else f'{d[\'eficiencia\']:.3f}'}")
+              f"T={d['promedio_s']:.4f}s  días/s={d['rendimiento_dias_s']:,.0f}  S={s}  E={e}")
 
 
 if __name__ == "__main__":
