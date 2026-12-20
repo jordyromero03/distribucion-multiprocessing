@@ -1,2 +1,97 @@
-\section{Flujo de procesos y mensajes}
-% Autor: Jordy. Procesos, colas, cancelación, errores, cierre, validación 4, pregunta 5 y aporte a la 4.
+\section{Flujo de procesos y mensajes}\label{sec:multiproceso}
+% Autor: Jordy Romero.
+
+\subsection{Qué se paraleliza y cómo se reparte}
+
+Cada jornada es independiente (semilla propia \texttt{semilla\_base + id\_dia}, nada compartido), así que la unidad de trabajo es la jornada y
+la unidad de reparto es el \emph{lote}: \texttt{tamano\_lote} días consecutivos. El último lote puede ser más corto (23 días con lote 10 dan
+lotes de 10, 10 y 3). No se paraleliza por vehículo (solo hay dos, el reparto sería desbalanceado y no escala) ni por viaje (el grano es tan fino que
+la comunicación costaría más que el cálculo).
+
+El proceso principal usa \texttt{multiprocessing.get\_context("spawn")} de forma explícita. Con \emph{spawn} cada trabajador es un intérprete nuevo, por lo que la
+función del trabajador está a nivel de módulo, sus argumentos son serializables (un \texttt{dict} con la configuración, las dos colas y el evento) y el punto de entrada
+está protegido con \texttt{if \_\_name\_\_ == "\_\_main\_\_"}. Nada de la interfaz gráfica viaja a los procesos.
+
+\subsection{Elementos y protocolo de mensajes}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lp{9.2cm}@{}}
+\toprule
+Elemento & Responsabilidad \\
+\midrule
+\texttt{Process} & Un trabajador por proceso, con PID visible (\texttt{CoordinadorMultiproceso.pids}). \\
+\texttt{Queue} de tareas & Lotes \texttt{("LOTE", lote\_id, dia\_inicio, dia\_fin)} y un centinela \texttt{None} por trabajador. \\
+\texttt{Queue} de resultados & \texttt{("RESULTADO", lote\_id, pid, dia\_inicio, dias\_hechos, acumulador)}, \texttt{("ERROR", pid, lote\_id, texto)} y \texttt{("FIN", pid)}. \\
+\texttt{Event} & Cancelación cooperativa: los trabajadores lo consultan antes de cada jornada. \\
+Centinelas y \texttt{join()} & Cierre normal: cada trabajador termina al recibir su \texttt{None}; el principal hace \texttt{join()} solo después de leer todos los \texttt{FIN}. \\
+\bottomrule
+\end{tabular}
+\caption{Elementos obligatorios y su papel.}
+\end{table}
+
+El trabajador acumula localmente en un \texttt{Acumulador} (todo enteros) y devuelve \emph{un} mensaje por lote, no uno por viaje ni por descarga. Así se paga
+la serialización una vez por lote. La configuración viaja una sola vez, en los argumentos del proceso.
+
+\begin{enumerate}
+  \item El principal parte $[0, N)$ en lotes, los encola, encola un centinela por trabajador y arranca los procesos.
+  \item Cada trabajador toma lotes hasta recibir su centinela. Por cada lote simula día a día y devuelve su acumulador.
+  \item El principal consulta la cola de resultados \emph{mientras} los procesos trabajan (\texttt{get\_nowait}) y consolida: suma acumuladores
+        y registra el rango de días de cada resultado.
+  \item Al llegar todos los \texttt{FIN} y cubrir el rango $[0, N)$ sin huecos, el estado es \emph{completada}.
+\end{enumerate}
+
+\subsection{Consolidación: duplicados y faltantes}
+
+Cada resultado trae \texttt{(dia\_inicio, dias\_hechos)}. El coordinador guarda los rangos ordenados y rechaza un lote repetido o un rango que se solape con otro
+(\emph{duplicado}). Al terminar exige que el acumulado cubra exactamente $[0, N)$: si falta algún día, el estado es \emph{error} («faltan jornadas por consolidar»);
+nunca se declara completada una corrida con huecos. Como todo son enteros, la suma no depende del orden en que lleguen los lotes, y por eso el resultado
+coincide \emph{exactamente} con el secuencial.
+
+\subsection{Cancelación, errores y cierre}
+
+\paragraph{Cancelación.} \texttt{cancelar()} activa el evento. Cada trabajador lo consulta antes de cada jornada, nunca a media jornada; al verlo devuelve lo
+que sí completó del lote en curso, deja de tomar lotes y envía \texttt{FIN}. El principal consolida solo jornadas completas y el estado final es \emph{cancelada} con la
+cantidad de días efectivamente completados. Esos resultados no se usan para decidir la meta del 95\,\% ni para calcular aceleración.
+Si la cancelación llega cuando ya estaban todos los días, el estado es \emph{completada}.
+
+\paragraph{Errores.} Una excepción en el trabajador se captura, se envía como mensaje \texttt{ERROR} con el PID, el lote y el traceback, y el proceso sale con código 1.
+Si un proceso muere sin avisar (por ejemplo \texttt{os.\_exit} o una señal), \texttt{sondear()} lo detecta porque su \texttt{exitcode} no es \texttt{None} y no envió \texttt{FIN};
+el estado pasa a \emph{error} con el PID y el código de salida. No se reintentan tareas. Para evitar falsos positivos, la lista de procesos muertos se toma
+\emph{antes} de vaciar la cola, y si el tope de mensajes por sondeo corta la lectura se sigue vaciando antes de declarar un fallo.
+
+\paragraph{Cierre.} \texttt{cerrar()} activa el evento, vacía la cola de resultados mientras espera con \texttt{join(timeout)} (un \texttt{join} con datos sin leer puede bloquearse
+para siempre), usa \texttt{terminate()} solo como último recurso, vacía los lotes que nunca se despacharon y cierra las colas. Al terminar,
+\texttt{multiprocessing.active\_children()} queda vacío; las pruebas lo verifican tras completar, cancelar, fallar y cerrar con trabajadores vivos.
+
+\subsection{Evidencia de validación}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lp{8.6cm}l@{}}
+\toprule
+Prueba & Qué comprueba & Resultado \\
+\midrule
+V04, V05 & Secuencial $=$ multiproceso con 1 y 2 trabajadores (enteros idénticos, promedios con tolerancia $10^{-9}$) & Pasa \\
+V06 & 23 días, lote 10: 3 lotes, 23 jornadas, 276 entregas, sin duplicados ni faltantes (con 1, 2 y 4 trabajadores) & Pasa \\
+V07, V08 & Probabilidad 0 (sin demora) y 1 (demora en cada parada), iguales en ambos modos & Pasa \\
+V09 & Cancelación con trabajadores activos: estado \emph{cancelada}, solo jornadas completas, sin procesos vivos & Pasa \\
+V10 & JSON ausente, roto o sin rutas y parámetros inválidos: \texttt{ErrorConfiguracion} & Pasa \\
+V11 & Cerrar con trabajadores vivos: \texttt{active\_children() == []} & Pasa \\
+V12 & Fallo de un trabajador (excepción, muerte sin aviso, salida sin cubrir días): estado \emph{error} con diagnóstico & Pasa \\
+\bottomrule
+\end{tabular}
+\caption{Validaciones del multiproceso (\texttt{tests/test\_lotes.py}, \texttt{tests/test\_bordes.py}, \texttt{tests/test\_equivalencia.py}).}
+\end{table}
+
+\subsection{Respuesta a la pregunta 5 y aporte a la 4}
+
+\textbf{¿Cómo se resuelven cancelación, errores y cierre, y qué decisiones evitan bloqueos y resultados incompletos?}
+(1) La cancelación es cooperativa y entre jornadas, de modo que el acumulado solo contiene escenarios completos. (2) Se consulta la cola con \texttt{get\_nowait} para no
+congelar la interfaz y siempre se vacía antes de hacer \texttt{join}. (3) Cada trabajador termina con un mensaje \texttt{FIN}, y el principal no confía en \texttt{Queue.empty()}
+como única señal de fin. (4) Los errores llegan por mensaje y las salidas inesperadas se detectan por \texttt{exitcode}. (5) Se verifica la cobertura exacta de los días antes de declarar completada una corrida.
+(6) \texttt{terminate()} es el último recurso, no la vía normal.
+
+\textbf{Aporte a la pregunta 4 (costos del paralelismo):} crear procesos con \emph{spawn} tiene un costo fijo (arrancar un intérprete y reimportar los módulos),
+a eso se suman la serialización de cada acumulador y la consolidación en el principal. Cuando el cálculo útil es muy corto (10\,000 días tardan alrededor de 0,13 s en secuencial),
+ese costo domina y la aceleración puede quedar por debajo de 1; con más trabajo (100\,000 días) se amortiza. Los números medidos están en el capítulo de experimentos.
