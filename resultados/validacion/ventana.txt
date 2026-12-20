@@ -1,0 +1,11 @@
+Evidencia de la ventana real · Python 3.13.18 · Tk 9.1.0 · Darwin arm64
+
+V13. La ventana responde mientras calcula (100 000 días, latido cada 10 ms, cambiando el tamaño de la ventana)
+  secuencial: completada en 2,693 s, 104 latidos, mayor espera entre latidos 38 ms
+  multiproceso: completada en 1,142 s, 69 latidos, mayor espera entre latidos 34 ms
+
+V11. Cerrar la ventana con el multiproceso corriendo (3 000 000 días, 2 trabajadores)
+  Progreso al cerrar: 3,1 % (92 200 de 3 000 000 días)
+  ps antes:   PID PPID STAT | 19783 19772 R | 19784 19772 R
+  ps después: PID PPID STAT (sin trabajadores)
+  active_children() = [], cierre en 316 ms

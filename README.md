@@ -3,20 +3,96 @@
 Práctica 04 · Computación Paralela · UPS. Simulación Monte Carlo de la distribución de dos vehículos
 (12 entregas por jornada, Cuenca) en modo secuencial y con `multiprocessing`, con GUI en Tkinter.
 
-Equipo: Michael Lata, Jordy Romero, Andrés Morocho. El reparto (igualado por esfuerzo, somos tres) está en [PLAN.md](PLAN.md).
+Equipo: Michael Lata, Jordy Romero, Andrés Morocho. El reparto está en [PLAN.md](PLAN.md).
 
-## Estado
+![Ventana con la comparación de los dos modos](resultados/validacion/gui-4-multiproceso-comparacion.png)
 
-Esqueleto con las firmas congeladas. Cada bloque implementa sus archivos sin tocar las firmas
-(`tests/test_firmas.py` falla si alguien las cambia).
+## Requisitos
 
-## Instalación y ejecución (se completa en el Bloque 3)
+- **Python 3.10 o superior con Tkinter.** Probado con 3.13.18 (macOS, Tk 9.1) y 3.14.10 (Linux, Tk 8.6): con la misma semilla dan los mismos indicadores.
+- Bibliotecas de `requirements.txt`: `pytest` (pruebas), `matplotlib` (gráficas) y `psutil` (datos del equipo). La simulación y la ventana solo usan la biblioteca estándar.
+
+Comprobar Tkinter con `python3 -m tkinter` (debe abrir una ventana pequeña). Si falta:
+
+| Sistema | Instalación |
+|---|---|
+| macOS (Homebrew) | `brew install python-tk@3.13` (la misma versión que el Python usado) |
+| Debian / Ubuntu | `sudo apt install python3-tk python3-venv` |
+| Arch / CachyOS | `sudo pacman -S tk` |
+| Windows | Viene con el instalador de python.org |
+
+## Instalación
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+git clone https://github.com/jordyromero03/distribucion-multiprocessing.git
+cd distribucion-multiprocessing
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-PYTHONPATH=src python -m distribucion secuencial --dias 1000
-PYTHONPATH=src python -m distribucion multiproceso --dias 1000 --trabajadores 2
-PYTHONPATH=src python -m distribucion gui
+export PYTHONPATH=src
+```
+
+En Windows (PowerShell), las tres líneas equivalentes son `py -m venv .venv`, `.venv\Scripts\Activate.ps1` y `$env:PYTHONPATH = "src"`.
+Si se abre otra terminal hay que volver a activar el entorno y definir `PYTHONPATH`.
+
+## Uso
+
+```bash
+python -m distribucion gui
+python -m distribucion secuencial --dias 10000
+python -m distribucion multiproceso --dias 100000 --trabajadores 2 --lote 100
+```
+
+| Opción | Significado | Valor inicial (del JSON) |
+|---|---|---|
+| `--dias` | Jornadas a simular | 10000 |
+| `--semilla` | Semilla base; el día `k` usa `semilla + k` | 2026 |
+| `--trabajadores` | Procesos (solo en `multiproceso`, máximo 64) | 2 |
+| `--lote` | Días por lote | 100 |
+| `--probabilidad` | Probabilidad de incidente por tramo, de 0 a 1 | 0.10 |
+| `--demora` | Minutos que suma un incidente | 20 |
+
+Otro caso: `python -m distribucion --caso otro.json secuencial` (la opción va antes de la orden). Rutas, horarios y costos solo se cambian en `datos/caso_distribucion.json`.
+
+`Ctrl+C` cancela y muestra las jornadas completadas. Códigos de salida: 0 completada, 1 fallo, 2 parámetros inválidos, 130 cancelada.
+
+## Pruebas
+
+```bash
 pytest
 ```
+
+Las pruebas de la GUI abren ventanas durante unos segundos; en un equipo sin pantalla se omiten.
+La tabla de validaciones está en [docs/VALIDACION.md](docs/VALIDACION.md), la salida completa en `resultados/validacion.txt` y las capturas en `resultados/validacion/`.
+
+## Repetir los experimentos
+
+Son 18 corridas: 10 000 y 100 000 días, tres modos y tres repeticiones. Conviene cerrar los programas pesados y enchufar la laptop.
+
+```bash
+python -m distribucion experimentos --salida mis_resultados/mediciones.csv
+python scripts/graficas.py mis_resultados/mediciones.csv
+```
+
+La primera orden escribe el CSV y `equipo.txt`; la segunda, las tablas y gráficas en la misma carpeta. Los resultados del informe están en `resultados/`;
+la orden no reemplaza un CSV existente salvo que se agregue `--forzar`.
+
+## Informe
+
+```bash
+cd informe && tectonic informe.tex
+```
+
+También compila con `latexmk -pdf informe.tex`. El resultado es `informe/informe.pdf`.
+
+## Estructura
+
+| Ruta | Contenido |
+|---|---|
+| `src/distribucion/configuracion.py`, `modelo.py`, `simulador.py`, `resultados.py` | Caso, reglas de una jornada, acumulador e indicadores |
+| `src/distribucion/secuencial.py` | Referencia secuencial por bloques |
+| `src/distribucion/multiproceso/` | Lotes, trabajador y coordinador (`Process`, `Queue`, `Event`) |
+| `src/distribucion/gui/` | Ventana (`app.py`) y lógica del formulario sin widgets (`formulario.py`) |
+| `src/distribucion/limites.py`, `presentacion.py` | Topes del multiproceso y textos comunes a la GUI y la terminal |
+| `src/distribucion/experimentos.py`, `scripts/` | Mediciones y gráficas |
+| `tests/` | Pruebas automáticas |
