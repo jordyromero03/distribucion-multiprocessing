@@ -5,7 +5,7 @@
 
 Se hicieron 18 corridas completas: $N = 10\,000$ y $N = 100\,000$ días, cada una en secuencial, multiproceso con 1 trabajador y multiproceso con
 2 trabajadores, tres repeticiones por modo. Parámetros fijos: semilla 2026, lote 100, $p = 0{,}10$, demora 20 min y el JSON original.
-Se corrieron sin GUI con \texttt{python -m distribucion experimentos}, una configuración a la vez, en el mismo equipo y sin otras cargas pesadas.
+Se corrieron sin GUI llamando a \texttt{ejecutar\_experimentos} (lo mismo que hace \texttt{python -m distribucion experimentos}), una configuración a la vez, en el mismo equipo, enchufado, en perfil de alto rendimiento y con Ollama y demás programas pesados detenidos.
 Los datos crudos están en \texttt{resultados/mediciones.csv} y la tabla y gráficas salen solas de ese archivo con \texttt{scripts/graficas.py}.
 
 \textbf{Qué entra en el tiempo} (\texttt{time.perf\_counter()}): en multiproceso, desde antes de crear los procesos y despachar los lotes hasta después
@@ -14,17 +14,16 @@ de recibir y consolidar todos los resultados y cerrar procesos y colas; en secue
 
 \subsection{Entorno}
 
-% TODO(Michael): copiar de resultados/equipo.txt al medir
 \begin{table}[H]
 \centering
 \begin{tabular}{ll}
 \toprule
 SO & Linux 7.3.8 (CachyOS) \\
 CPU & Intel Core i7-13650HX (14 núcleos físicos, 20 lógicos) \\
-RAM & 16 GB \\
+RAM & 15,2 GiB \\
 Python / Tk & 3.14.10 / 8.6 \\
 Inicio de procesos & \texttt{spawn} \\
-Commit medido & \texttt{TODO} \\
+Commit medido & \texttt{d5fceb3} (\texttt{main}, 20/12/2026 12:42) \\
 \bottomrule
 \end{tabular}
 \caption{Equipo de medición (\texttt{resultados/equipo.txt}).}
@@ -57,4 +56,28 @@ también a escala de las corridas medidas.
 
 \subsection{Pregunta 4: tiempo, rendimiento, aceleración y eficiencia}
 
-% TODO(Michael): completar con los números reales del CSV
+\textbf{Con 10\,000 días el paralelismo no compensa.} El secuencial tarda 0,099\,s. Con 1 trabajador sube a 0,151\,s ($S = 0{,}66$) y con 2
+queda en 0,103\,s ($S = 0{,}96$): dos procesos apenas igualan al secuencial. El trabajo útil es demasiado poco (unos 10\,µs por jornada) frente al
+costo fijo de arrancar procesos con \texttt{spawn}, que en este equipo ronda los 0,05\,s: es la diferencia entre multiproceso con 1 trabajador y
+secuencial, donde el cálculo es el mismo y lo único que se agrega es crear el proceso, importar el módulo, reconstruir la configuración desde el
+\texttt{dict}, pasar 100 lotes por la cola y consolidar. Ese costo se paga entero aunque el problema sea pequeño.
+
+\textbf{Con 100\,000 días sí acelera.} El secuencial tarda 0,986\,s, con 1 trabajador 1,082\,s ($S = 0{,}91$) y con 2 trabajadores 0,580\,s
+($S = 1{,}70$, $E = 0{,}85$). El rendimiento sube de unas 101\,000 jornadas/s a 173\,000 jornadas/s. El costo fijo se mantiene parecido
+(la diferencia entre 1 trabajador y secuencial pasa de 0,05 a 0,10\,s, por los 1\,000 mensajes de lote en vez de 100) pero ahora es menos del 10\,\%
+del total, así que el reparto entre dos procesos se nota.
+
+\textbf{Por qué $E < 1$.} Si se ajusta la ley de Amdahl, $S = 1 / (f + (1-f)/p)$, con $S = 1{,}70$ y $p = 2$ sale una fracción no paralelizable
+$f \approx 0{,}18$. No es que una parte del modelo sea secuencial (las jornadas son independientes): esa fracción es la sobrecarga del proceso
+principal, que crea los trabajadores, despacha los lotes, recibe y suma los acumuladores, revisa los rangos y cierra procesos y colas. Con 1 trabajador
+la eficiencia ya es menor que 1 (0,66 y 0,91), lo que mide solo el costo de usar procesos sin ningún beneficio. El lote de 100 días mantiene baja la
+serialización: cada mensaje lleva un acumulador de pocos enteros, no los resultados de cada viaje o descarga.
+
+\textbf{Estabilidad.} Las tres repeticiones de cada modo difieren en menos de 5\,ms (barras mín–máx de la figura), así que las diferencias entre modos
+no son ruido. Las mediciones son sin GUI; con la interfaz abierta habría que sumar el costo de actualizar el progreso con \texttt{after}, que no
+entra en estos tiempos.
+
+\textbf{Conclusión para la empresa y el diseño.} Para estimar el indicador con 10\,000 jornadas no vale la pena paralelizar: el secuencial responde en
+una décima de segundo. El multiproceso conviene cuando la cantidad de escenarios crece (100\,000 o más) o cuando cada jornada sea más costosa de simular
+(más vehículos, más paradas, tráfico correlacionado); ahí el costo fijo de los procesos queda chico frente al cálculo y se acerca más a la
+aceleración ideal.

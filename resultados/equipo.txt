@@ -1,0 +1,12 @@
+Fecha: 2026-12-20 12:42:08 -0500
+SO: Linux 7.3.8-1-cachyos (Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44)
+CPU: 13th Gen Intel(R) Core(TM) i7-13650HX
+Núcleos físicos: 14
+Núcleos lógicos: 20
+RAM: 15.2 GiB
+Python: 3.14.10 (CPython)
+Tk: 8.6
+matplotlib: 3.11.2
+Método de inicio de procesos: spawn (multiprocessing.get_context('spawn'))
+Medición: sin GUI, llamando a distribucion.experimentos.ejecutar_experimentos (equivale a `python -m distribucion experimentos`); el tiempo excluye leer el JSON y escribir el CSV.
+Commit medido: d5fceb3
