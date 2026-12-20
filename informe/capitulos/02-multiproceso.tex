@@ -65,11 +65,14 @@ el estado pasa a \emph{error} con el PID y el código de salida. No se reintenta
 para siempre), usa \texttt{terminate()} solo como último recurso, vacía los lotes que nunca se despacharon y cierra las colas. Al terminar,
 \texttt{multiprocessing.active\_children()} queda vacío; las pruebas lo verifican tras completar, cancelar, fallar y cerrar con trabajadores vivos.
 
-\paragraph{Ajustes hechos al probar con la GUI.} Tres situaciones obligaron a cambiar el coordinador original. (1) En macOS una \texttt{Queue}
+\paragraph{Ajustes hechos al probar con la GUI.} Cuatro situaciones obligaron a cambiar el coordinador original. (1) En macOS, una \texttt{Queue}
 admite 32\,767 mensajes pendientes, así que encolar de una vez 50\,000 lotes bloqueaba \texttt{put()}; de ahí el envío por tandas, que además evita que el
 despacho congele la ventana. (2) Si un trabajador muere por una señal (\texttt{kill -9}) mientras consulta \texttt{is\_set()}, deja tomado el candado
 interno del \texttt{Event} y \texttt{set()} esperaría para siempre. Por eso el principal marca la bandera del evento sin tomar ese candado: nadie hace \texttt{wait()} sobre el evento
-y los trabajadores solo consultan \texttt{is\_set()}. (3) Al cerrar se revisan los códigos de salida, y una corrida con algún código distinto de 0 no se informa como completa.
+y los trabajadores solo consultan \texttt{is\_set()}. (3) Al cerrar se revisan los códigos de salida, y una corrida con algún código distinto de 0 no se informa como completa. (4) El hilo interno de la
+\texttt{Queue} que envía los resultados de un trabajador necesita el GIL, y el cálculo solo lo cedía cada 5\,ms. Así salían unos 500 resultados por segundo entre los dos
+trabajadores, y la barra de progreso mostraba la mitad de lo ya calculado. El trabajador ahora cede el GIL cada 0,2\,ms (\texttt{sys.setswitchinterval}), y la consolidación
+sigue al cálculo sin cambiar el tiempo total.
 
 \subsection{Evidencia de validación}
 

@@ -1,4 +1,4 @@
-Fecha: 2026-12-20 15:59:11 -0500
+Fecha: 2026-12-20 16:11:11 -0500
 SO: Darwin 27.2.0 (macOS-27.2.1-arm64-arm-64bit-Mach-O)
 CPU: Apple M1
 Núcleos físicos: 8
@@ -9,4 +9,4 @@ Tk: 9.1.0
 matplotlib: 3.11.2
 Método de inicio de procesos: spawn (multiprocessing.get_context('spawn'))
 Medición: sin GUI, desde `python -m distribucion experimentos`; el tiempo excluye leer el JSON y escribir el CSV.
-Commit medido: 9d12c1c
+Commit medido: 5b6cc91

@@ -34,7 +34,7 @@ CPU & Apple M1 (8 núcleos: 4 de rendimiento y 4 de eficiencia; 8 lógicos) \\
 RAM & 8 GiB \\
 Python / Tk & 3.13.18 / 9.1.0 \\
 Inicio de procesos & \texttt{spawn} \\
-Commit medido & \texttt{9d12c1c} \\
+Commit medido & \texttt{5b6cc91} \\
 \bottomrule
 \end{tabular}
 \caption{Equipo de medición (\texttt{resultados/equipo.txt}).}
@@ -75,8 +75,8 @@ lo que confirma la equivalencia también en las corridas medidas.
 \toprule
 Medición & $T_s$ 100\,000 (s) & $T_p$ 2 trab. (s) & $S$ (100\,000) & $E$ (100\,000) & $S$ (10\,000) \\
 \midrule
-Con GUI, Apple M1 (oficial) & 1,859 & 1,046 & 1,78 & 0,89 & 1,12 \\
-Sin GUI, Apple M1 & 1,651 & 0,998 & 1,65 & 0,83 & 1,08 \\
+Con GUI, Apple M1 (oficial) & 1,863 & 1,049 & 1,78 & 0,89 & 1,13 \\
+Sin GUI, Apple M1 & 1,646 & 1,010 & 1,63 & 0,81 & 1,05 \\
 Sin GUI, Intel i7, Linux (Michael) & 0,986 & 0,580 & 1,70 & 0,85 & 0,96 \\
 \bottomrule
 \end{tabular}
@@ -85,30 +85,31 @@ Sin GUI, Intel i7, Linux (Michael) & 0,986 & 0,580 & 1,70 & 0,85 & 0,96 \\
 
 \subsection{Pregunta 4: tiempo, rendimiento, aceleración y eficiencia}
 
-\textbf{Con 10\,000 días el paralelismo casi no compensa.} El secuencial tarda 0,203\,s. Con 1 trabajador sube a 0,278\,s ($S = 0{,}73$) y con 2
-baja a 0,182\,s ($S = 1{,}12$, $E = 0{,}56$): dos procesos apenas superan al secuencial. El trabajo útil es poco (unos 20\,$\mu$s por jornada en este
+\textbf{Con 10\,000 días el paralelismo casi no compensa.} El secuencial tarda 0,206\,s. Con 1 trabajador sube a 0,279\,s ($S = 0{,}74$) y con 2
+baja a 0,182\,s ($S = 1{,}13$, $E = 0{,}57$): dos procesos apenas superan al secuencial. El trabajo útil es poco (unos 20\,$\mu$s por jornada en este
 equipo) frente al costo fijo de usar procesos. Ese costo se ve al restar el secuencial del multiproceso con 1 trabajador, donde el cálculo es el mismo:
 unos 0,07\,s. Incluye arrancar un intérprete con \texttt{spawn}, importar los módulos, reconstruir la configuración desde el \texttt{dict}, pasar 100 lotes por
 la cola, consolidar y cerrar procesos y colas.
 
-\textbf{Con 100\,000 días sí acelera.} El secuencial tarda 1,859\,s, con 1 trabajador 1,933\,s ($S = 0{,}96$) y con 2 trabajadores 1,046\,s
-($S = 1{,}78$, $E = 0{,}89$). El rendimiento sube de 53\,800 a 95\,600 jornadas/s. El costo fijo sigue cerca de 0,07\,s, pero ahora es menos
+\textbf{Con 100\,000 días sí acelera.} El secuencial tarda 1,863\,s, con 1 trabajador 1,936\,s ($S = 0{,}96$) y con 2 trabajadores 1,049\,s
+($S = 1{,}78$, $E = 0{,}89$). El rendimiento sube de 53\,700 a 95\,300 jornadas/s. El costo fijo sigue cerca de 0,07\,s, pero ahora es menos
 del 4\,\% del total, así que el reparto entre dos procesos se nota.
 
 \textbf{Por qué $E < 1$.} Ajustando la ley de Amdahl, $S = 1 / (f + (1-f)/p)$ con $S = 1{,}78$ y $p = 2$ da una fracción no paralelizable
-$f \approx 0{,}12$. No es que una parte del modelo sea secuencial, porque las jornadas son independientes: esa fracción es la sobrecarga del proceso
+$f \approx 0{,}13$. No es que una parte del modelo sea secuencial, porque las jornadas son independientes: esa fracción es la sobrecarga del proceso
 principal, que crea los trabajadores, despacha los lotes, recibe y suma los acumuladores, revisa los rangos, atiende la ventana y cierra procesos y colas.
-Con 1 trabajador la eficiencia ya es menor que 1 (0,73 y 0,96), y eso mide solo el costo de usar procesos sin ningún beneficio. La serialización se mantiene
+Con 1 trabajador la eficiencia ya es menor que 1 (0,74 y 0,96), y eso mide solo el costo de usar procesos sin ningún beneficio. La serialización se mantiene
 baja porque cada mensaje lleva un acumulador de pocos enteros por lote de 100 días, no los resultados de cada viaje o descarga.
 
-\textbf{Gestión de la GUI.} Con la ventana abierta, el secuencial tarda un 13\,\% más que sin ella en el mismo equipo (1,859 contra 1,651\,s): el mismo hilo
-calcula y atiende la ventana, y cada 30\,ms cede el turno para redibujar y procesar eventos. En multiproceso con 2 trabajadores el costo baja al 5\,\%
-(1,046 contra 0,998\,s), porque el cálculo ocurre en otros procesos y el principal solo sondea la cola cada 20\,ms. Por eso la aceleración medida con GUI
-(1,78) es mayor que sin GUI (1,65): la ventana penaliza más al secuencial, que es la referencia. Además, los dos modos mantienen la ventana utilizable: la mayor
-espera entre dos turnos de la ventana fue de 42\,ms en secuencial y 22\,ms en multiproceso (\texttt{resultados/validacion/ventana.txt}).
+\textbf{Gestión de la GUI.} Con la ventana abierta, el secuencial tarda un 13\,\% más que sin ella en el mismo equipo (1,863 contra 1,646\,s): el mismo hilo
+calcula y atiende la ventana, y cada 30\,ms cede el turno para redibujar y procesar eventos. En multiproceso con 2 trabajadores el costo baja al 4\,\%
+(1,049 contra 1,010\,s), porque el cálculo ocurre en otros procesos y el principal solo sondea la cola cada 20\,ms. Por eso la aceleración medida con GUI
+(1,78) es mayor que sin GUI (1,63): la ventana penaliza más al secuencial, que es la referencia. Además, los dos modos mantienen la ventana utilizable: la mayor
+espera entre dos turnos de la ventana fue de 44\,ms en secuencial y 17\,ms en multiproceso (\texttt{resultados/validacion/ventana.txt}).
 
-\textbf{Estabilidad.} Las tres repeticiones de cada modo difieren en menos de 30\,ms (barras mín–máx de la figura). La mayor diferencia es la del
-secuencial con 10\,000 días: la primera corrida, 0,184\,s, salió unos 30\,ms más rápida que las otras dos. Aun así, el orden entre modos no cambia.
+\textbf{Estabilidad.} Las tres repeticiones de cada modo difieren en 26\,ms o menos (barras mín–máx de la figura). Las mayores diferencias son las del
+secuencial, que comparte el hilo con la ventana: 25\,ms con 100\,000 días, y con 10\,000 días la primera corrida (0,191\,s) salió 23\,ms más rápida que las otras dos.
+Aun así, el orden entre modos no cambia.
 
 \textbf{Conclusión para la empresa y el diseño.} Para estimar el indicador con 10\,000 jornadas no vale la pena paralelizar: el secuencial responde en
 dos décimas de segundo. El multiproceso conviene cuando la cantidad de escenarios crece (100\,000 o más) o cuando cada jornada sea más costosa de simular

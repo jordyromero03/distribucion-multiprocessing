@@ -80,7 +80,7 @@ La orden no reemplaza un CSV existente salvo que se agregue `--forzar`.
 
 | Carpeta | Medición |
 |---|---|
-| `resultados/` | **Oficial del informe**: con GUI, Apple M1, macOS, Python 3.13.18, commit `9d12c1c` |
+| `resultados/` | **Oficial del informe**: con GUI, Apple M1, macOS, Python 3.13.18, commit `5b6cc91` |
 | `resultados/sin_gui_m1/` | Referencia sin GUI en el mismo equipo, para separar el costo de la ventana |
 | `resultados/sin_gui/` | Primera serie sin GUI (Michael): Intel i7-13650HX, Linux, Python 3.14.10, commit `d5fceb3` |
 
