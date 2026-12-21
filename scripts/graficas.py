@@ -93,7 +93,13 @@ def escribir_tablas(datos: list[dict], carpeta: Path) -> None:
     (carpeta / "metricas.tex").write_text("\n".join(lineas) + "\n", encoding="utf-8")
 
 
+def coma(x: float, d: int) -> str:
+    return f"{x:.{d}f}".replace(".", ",")
+
+
 def graficar(datos: list[dict], carpeta: Path) -> None:
+    from matplotlib.ticker import FuncFormatter
+    eje_coma = FuncFormatter(lambda y, _: f"{y:g}".replace(".", ","))
     tamanos = sorted({d["tamano"] for d in datos})
     series = sorted({(d["modo"], d["trabajadores"]) for d in datos}, key=lambda m: m[1])
     ancho = 0.8 / len(series)
@@ -105,7 +111,8 @@ def graficar(datos: list[dict], carpeta: Path) -> None:
         medias = [f["promedio_s"] for f in filas]
         errores = [[f["promedio_s"] - f["min_s"] for f in filas], [f["max_s"] - f["promedio_s"] for f in filas]]
         barras = eje.bar(nombres, medias, yerr=errores, capsize=4, color=["#5b6c7d", "#3f8f6b", "#c9772b"])
-        eje.bar_label(barras, fmt="%.3f s", padding=3, fontsize=8)
+        eje.bar_label(barras, labels=[coma(m, 3) + " s" for m in medias], padding=3, fontsize=8)
+        eje.yaxis.set_major_formatter(eje_coma)
         eje.set_title(f"N = {tamano:,} días".replace(",", " "))
         eje.set_ylabel("Tiempo promedio (s)")
         eje.tick_params(axis="x", labelsize=8)
@@ -125,12 +132,13 @@ def graficar(datos: list[dict], carpeta: Path) -> None:
             valores = [next(d[metrica] for d in datos if d["tamano"] == t and (d["modo"], d["trabajadores"]) == m) for t in tamanos]
             posiciones = [j + (i - (len(paralelas) - 1) / 2) * ancho for j in range(len(tamanos))]
             barras = eje.bar(posiciones, valores, ancho, label=etiqueta(*m), color=["#3f8f6b", "#c9772b"][i % 2])
-            eje.bar_label(barras, fmt="%.2f", padding=2, fontsize=8)
+            eje.bar_label(barras, labels=[coma(v, 2) for v in valores], padding=2, fontsize=8)
         eje.axhline(1.0, color="gray", linestyle="--", linewidth=1, label="Referencia 1,0")
         if metrica == "aceleracion":
             eje.axhline(2.0, color="gray", linestyle=":", linewidth=1, label="Ideal con 2 trabajadores")
         eje.set_xticks(range(len(tamanos)), [f"N = {t:,}".replace(",", " ") for t in tamanos])
         eje.set_title(titulo)
+        eje.yaxis.set_major_formatter(eje_coma)
         eje.legend(fontsize=8)
         eje.margins(y=0.15)
         fig.tight_layout()

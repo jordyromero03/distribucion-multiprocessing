@@ -6,11 +6,11 @@
 \begin{enumerate}
   \item \textbf{La distribución no alcanza la meta.} Con 100\,000 jornadas, el 98,67\,\% de las entregas llega a tiempo, pero solo el 84,84\,\% de las jornadas tiene las
         doce puntuales, frente al 95\,\% pedido. El porcentaje por entrega parece bueno y oculta el problema: basta una entrega tardía para que falle el día.
-  \item \textbf{La ruta de V2 es la más débil.} Con 10\,000 jornadas acumula 1\,106 entregas tardías frente a 478 de V1, porque su recorrido esperado es 10 minutos más largo
+  \item \textbf{La ruta de V2 es la más débil.} Con 100\,000 jornadas acumula 11\,041 entregas tardías frente a 4\,915 de V1, porque su recorrido esperado es 10 minutos más largo
         y tiene menos holgura.
-  \item \textbf{Los incidentes pesan más que los tiempos normales.} Sin incidentes, las jornadas puntuales subirían al 99,98\,\%; con la demora reducida de 20 a 10
+  \item \textbf{Los incidentes pesan más que los tiempos normales.} Con 10\,000 jornadas, sin incidentes las jornadas puntuales subirían al 99,98\,\%; con la demora reducida de 20 a 10
         minutos, al 98,29\,\%.
-  \item \textbf{Paralelizar conviene según el tamaño.} Con 10\,000 días, dos trabajadores apenas superan al secuencial ($S = 1{,}13$ con GUI), porque crear
+  \item \textbf{Paralelizar conviene según el tamaño.} Con 10\,000 días, dos trabajadores apenas superan al secuencial ($S = 1{,}14$ con GUI), porque crear
         y coordinar los procesos cuesta casi tanto como lo que se ahorra. Con 100\,000 días la ganancia es clara ($S = 1{,}78$, $E = 0{,}89$). La ventana cuesta un
         13\,\% en secuencial y un 4\,\% en multiproceso, porque en secuencial el mismo hilo calcula y dibuja.
   \item \textbf{El paralelismo no cambia los resultados.} La semilla por día, el orden fijo de sorteos y los acumuladores enteros hacen que el secuencial y el
@@ -42,6 +42,8 @@ Las series sin GUI se reportan solo como referencia.
 
 \subsection{Contribuciones}
 
+La tabla~\ref{tab:aportes} resume el aporte de cada integrante.
+
 \begin{table}[H]
 \centering
 \small
@@ -50,15 +52,15 @@ Las series sin GUI se reportan solo como referencia.
 Integrante & Código y pruebas & Informe y evidencias \\
 \midrule
 Michael Lata & Lectura y validación del caso, simulador, acumulador, indicadores, secuencial, arnés de experimentos y gráficas; pruebas del modelo, de la configuración y de equivalencia
-  & Capítulos 1 y 3; primera serie de 18 mediciones (sin GUI); preguntas 1, 2, 3, 4 y 6 \\
+  & Secciones 3 y 5; primera serie de 18 mediciones (sin GUI); preguntas 1, 2, 3, 4 y 6 \\
 \addlinespace
 Jordy Romero & Esqueleto y firmas comunes; lotes, trabajador y coordinador con cancelación, errores y cierre; pruebas de lotes y de casos borde
-  & Plan y reparto; capítulo 2; pregunta 5 y aporte a la 4 \\
+  & Plan y reparto; sección 4; pregunta 5 y aporte a la 4 \\
 \addlinespace
 Andrés Morocho & Ventana en Tkinter, órdenes de terminal y medición con GUI; en el coordinador, envío de lotes por tandas, evento sin bloqueo y revisión de los
   códigos de salida; pruebas de la ventana, de la terminal y del recorrido de un usuario
-  & Capítulos 4 y 5; ajustes a los capítulos 2 y 3; 18 mediciones oficiales con GUI; README; capturas; integración del PDF \\
+  & Secciones 1, 2, 6, 7 y 8; ajustes a las secciones 4 y 5; 18 mediciones oficiales con GUI; README; capturas; integración del PDF \\
 \bottomrule
 \end{tabular}
-\caption{Aporte de cada integrante, según el historial del repositorio.}
+\caption{Aporte de cada integrante, según el historial del repositorio.}\label{tab:aportes}
 \end{table}
