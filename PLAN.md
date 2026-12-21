@@ -271,7 +271,7 @@ ejecutando --mensaje ERROR / proceso muerto sin FIN--> error
   y pasa a `error` informando PID y código. **No** se reintentan tareas.
 - **Consolidación:** cada resultado trae `(dia_inicio, dias_hechos)`; el principal verifica que los rangos **no se solapen** (duplicados) y que, en `completada`, **cubran `[0, N)`
   sin huecos** (faltantes). En `cancelada` puede haber huecos (lotes que nunca empezaron) pero nunca solapes.
-- **Fin normal:** `lotes_recibidos == lotes_totales` **y** un `FIN` por trabajador. `Queue.empty()`/`qsize()` solo se usan como apoyo (no son fiables como única señal).
+- **Fin normal:** `lotes_recibidos == lotes_totales` **y** un `FIN` por trabajador. `Queue.empty()`/`qsize()` **no** se usan (la guía no los acepta como señal de fin).
 - **Cierre de la ventana:** cancelar → drenar → `join(timeout)` → `terminate()` solo si algún proceso no sale. Al terminar, `multiprocessing.active_children() == []`.
 - **Hilos internos de `Queue`:** `multiprocessing.Queue` usa un hilo interno de alimentación; la guía acepta que una biblioteca los use. Lo que **no** vale es implementar los trabajadores con `threading`.
 - **Más trabajadores que lotes:** válido; los sobrantes reciben su centinela, mandan `FIN` y salen.
