@@ -58,7 +58,7 @@ con lotes, comunicación y cancelación cooperativa; (3) verificar equivalencia 
 | 4 | Multiproceso: `Process`, `Queue` de tareas, `Queue` de resultados, `Event`, centinelas y `join()` | §5 | Jordy | `test_bordes`, `test_lotes` |
 | 4 | Contexto `spawn`, `if __name__ == "__main__":`, mensajes serializables, nada de objetos de la GUI | §5 | Jordy | revisión + `test_firmas` |
 | 4 | Principal envía configuración e ids; trabajador simula local y devuelve acumuladores (no resultados por viaje/descarga) | §5 | Jordy | revisión |
-| 4 | Consolidación en el principal: contar días, detectar duplicados/faltantes, fin con `empty()`/`qsize()` | `CoordinadorMultiproceso.sondear` | Jordy | `test_lotes` |
+| 4 | Consolidación en el principal: contar días, detectar duplicados/faltantes; el fin **no** se decide con `empty()`/`qsize()` (centinelas y `FIN`) | `CoordinadorMultiproceso.sondear` | Jordy | `test_lotes` |
 | 4 | Consultar colas **mientras** los procesos trabajan; `join()` solo después de recibir los resultados | §5 | Jordy | `test_bordes` |
 | 4 | Cancelar: detener despacho, activar evento, recuperar jornadas completas, estado «cancelada» con cantidad completada | §5 | Jordy | `test_bordes` |
 | 4 | Errores por mensaje y salida inesperada por `exitcode`; sin reintentos | §5 | Jordy | `test_bordes` |
@@ -271,7 +271,7 @@ ejecutando --mensaje ERROR / proceso muerto sin FIN--> error
   y pasa a `error` informando PID y código. **No** se reintentan tareas.
 - **Consolidación:** cada resultado trae `(dia_inicio, dias_hechos)`; el principal verifica que los rangos **no se solapen** (duplicados) y que, en `completada`, **cubran `[0, N)`
   sin huecos** (faltantes). En `cancelada` puede haber huecos (lotes que nunca empezaron) pero nunca solapes.
-- **Fin normal:** `lotes_recibidos == lotes_totales` **y** un `FIN` por trabajador. `Queue.empty()`/`qsize()` solo se usan como apoyo (no son fiables como única señal).
+- **Fin normal:** `lotes_recibidos == lotes_totales` **y** un `FIN` por trabajador. `Queue.empty()`/`qsize()` **no** se usan (la guía no los acepta como señal de fin).
 - **Cierre de la ventana:** cancelar → drenar → `join(timeout)` → `terminate()` solo si algún proceso no sale. Al terminar, `multiprocessing.active_children() == []`.
 - **Hilos internos de `Queue`:** `multiprocessing.Queue` usa un hilo interno de alimentación; la guía acepta que una biblioteca los use. Lo que **no** vale es implementar los trabajadores con `threading`.
 - **Más trabajadores que lotes:** válido; los sobrantes reciben su centinela, mandan `FIN` y salen.

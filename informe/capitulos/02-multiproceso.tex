@@ -135,8 +135,8 @@ V12 & Fallo de un trabajador (excepción, muerte sin aviso, salida sin cubrir d�
 
 \textbf{¿Cómo se resuelven cancelación, errores y cierre, y qué decisiones evitan bloqueos y resultados incompletos?}
 (1) La cancelación es cooperativa y entre jornadas, de modo que el acumulado solo contiene escenarios completos. (2) Se consulta la cola con \texttt{get\_nowait} para no
-congelar la interfaz y siempre se vacía antes de hacer \texttt{join}. (3) Cada trabajador termina con un mensaje \texttt{FIN}, y el principal no confía en \texttt{Queue.empty()}
-como única señal de fin. (4) Los errores llegan por mensaje y las salidas inesperadas se detectan por \texttt{exitcode}. (5) Se verifica la cobertura exacta de los días antes de declarar completada una corrida.
+congelar la interfaz y siempre se vacía antes de hacer \texttt{join}. (3) Cada trabajador termina con un mensaje \texttt{FIN}, y el principal decide el fin con esos mensajes y los centinelas,
+nunca con \texttt{Queue.empty()} ni \texttt{qsize()}. (4) Los errores llegan por mensaje y las salidas inesperadas se detectan por \texttt{exitcode}. (5) Se verifica la cobertura exacta de los días antes de declarar completada una corrida.
 (6) \texttt{terminate()} es el último recurso, no la vía normal.
 
 \textbf{Aporte a la pregunta 4 (costos del paralelismo):} crear procesos con \emph{spawn} tiene un costo fijo (arrancar un intérprete y reimportar los módulos),
