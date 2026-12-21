@@ -42,6 +42,34 @@ la serialización una vez por lote. La configuración viaja una sola vez, en los
   \item Al llegar todos los \texttt{FIN} y cubrir el rango $[0, N)$ sin huecos, el estado es \emph{completada}.
 \end{enumerate}
 
+La figura~\ref{fig:flujo} resume el recorrido de los mensajes entre el principal, las colas y un trabajador.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  actor/.style={draw,rounded corners,minimum width=2.8cm,minimum height=0.9cm,align=center,font=\small,fill=gray!10},
+  vida/.style={dashed,gray},
+  msg/.style={-{Stealth[length=2.2mm]},thick},
+  nota/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+\node[actor] (p) at (0,0) {Principal\\(GUI o terminal)};
+\node[actor] (t) at (5,0) {\texttt{cola\_tareas}};
+\node[actor] (w) at (10,0) {Trabajador $k$\\(\texttt{Process})};
+\node[actor] (r) at (15,0) {\texttt{cola\_resultados}};
+\foreach \n in {p,t,w,r} \draw[vida] (\n.south) -- ++(0,-10.6);
+\draw[msg] (0,-1.6) -- (5,-1.6) node[nota,midway,above] {\texttt{LOTE} (por tandas de hasta 10\,000)};
+\draw[msg] (0,-2.6) -- (10,-2.6) node[nota,pos=0.5,above] {\texttt{start()}: configuración, colas y evento};
+\draw[msg] (10,-3.7) -- (5,-3.7) node[nota,midway,above] {\texttt{get()} de un lote};
+\draw[msg] (10,-4.7) -- (15,-4.7) node[nota,midway,above] {\texttt{RESULTADO} por lote (acumulador)};
+\draw[msg] (15,-5.7) -- (0,-5.7) node[nota,pos=0.5,above] {\texttt{get\_nowait()} cada $\approx$20\,ms: consolida y suma};
+\draw[msg] (0,-6.8) -- (5,-6.8) node[nota,midway,above] {\texttt{None} $\times$ trabajadores (tras el último lote)};
+\draw[msg] (10,-7.8) -- (15,-7.8) node[nota,midway,above] {\texttt{FIN}, pid};
+\draw[msg] (0,-8.8) -- (10,-8.8) node[nota,pos=0.5,above] {\texttt{join()}, solo tras recibir todos los \texttt{FIN}};
+\draw[msg,dotted] (0,-9.9) -- (10,-9.9) node[nota,pos=0.5,above] {\texttt{cancelar()}: evento activo y centinelas};
+\end{tikzpicture}}
+\caption{Flujo de procesos y mensajes de una corrida multiproceso. El trabajador repite \texttt{get()} y \texttt{RESULTADO} por cada lote y consulta el evento antes de cada jornada.}\label{fig:flujo}
+\end{figure}
+
 \subsection{Consolidación: duplicados y faltantes}
 
 Cada resultado trae \texttt{(dia\_inicio, dias\_hechos)}. El coordinador guarda los rangos ordenados y rechaza un lote repetido o un rango que se solape con otro
@@ -73,6 +101,15 @@ y los trabajadores solo consultan \texttt{is\_set()}. (3) Al cerrar se revisan l
 \texttt{Queue} que envía los resultados de un trabajador necesita el GIL, y el cálculo solo lo cedía cada 5\,ms. Así salían unos 500 resultados por segundo entre los dos
 trabajadores, y la barra de progreso mostraba la mitad de lo ya calculado. El trabajador ahora cede el GIL cada 0,2\,ms (\texttt{sys.setswitchinterval}), y la consolidación
 sigue al cálculo sin cambiar el tiempo total.
+
+
+\paragraph{Dos decisiones de implementación que conviene conocer.}
+(1) Cada trabajador baja el intervalo de cambio de hilos del intérprete a 0,2\,ms (\texttt{sys.setswitchinterval}), porque el hilo interno de la
+\texttt{Queue} necesita el GIL para enviar cada resultado y, con el valor por omisión de 5\,ms, el cálculo lo acapara y el progreso de la GUI se atrasa. Esa
+configuración solo existe en los trabajadores y el secuencial no la tiene; si algo, penaliza un poco al multiproceso en la comparación de tiempos.
+(2) Para activar el evento de cancelación, el coordinador marca su bandera sin llamar a \texttt{Event.set()}: \texttt{set()} toma el candado interno del evento y un
+trabajador terminado a la fuerza (\texttt{kill -9}) mientras lo consulta lo deja tomado para siempre. Eso usa un atributo interno de \texttt{multiprocessing.Event}
+(comprobado en Python 3.13 y 3.14, no garantizado en versiones futuras), y el respaldo si un proceso se cuelga igualmente es \texttt{terminate()} tras un plazo.
 
 \subsection{Evidencia de validación}
 
