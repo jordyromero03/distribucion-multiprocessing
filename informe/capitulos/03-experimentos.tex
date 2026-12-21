@@ -25,6 +25,8 @@ que las 18 corridas estén completas y que los indicadores coincidan entre modos
 
 \subsection{Entorno}
 
+La tabla~\ref{tab:equipo} registra el equipo y las versiones de la medición oficial.
+
 \begin{table}[H]
 \centering
 \begin{tabular}{ll}
@@ -37,7 +39,7 @@ Inicio de procesos & \texttt{spawn} \\
 Commit medido & \texttt{5b6cc91} \\
 \bottomrule
 \end{tabular}
-\caption{Equipo de medición (\texttt{resultados/equipo.txt}).}
+\caption{Equipo de medición (\texttt{resultados/equipo.txt}).}\label{tab:equipo}
 \end{table}
 
 \subsection{Resultados}
@@ -45,28 +47,28 @@ Commit medido & \texttt{5b6cc91} \\
 \begin{table}[H]
 \centering
 \resizebox{\linewidth}{!}{\input{../resultados/metricas.tex}}
-\caption{Tiempos de las tres repeticiones, promedio, mínimo y máximo; rendimiento $N/\bar T$, aceleración $S = T_s/T_p$ y eficiencia $E = S/p$. Medición con GUI.}
+\caption{Tiempos de las tres repeticiones, promedio, mínimo y máximo; rendimiento $N/\bar T$, aceleración $S = T_s/T_p$ y eficiencia $E = S/p$. Medición con GUI.}\label{tab:tiempos}
 \end{table}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{../resultados/tiempos.png}
-\caption{Tiempo de ejecución por modo y tamaño, con GUI (barras: mínimo y máximo de 3 repeticiones).}
+\caption{Tiempo de ejecución por modo y tamaño, con GUI (barras: mínimo y máximo de 3 repeticiones).}\label{fig:tiempos}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.49\linewidth]{../resultados/aceleracion.png}
 \includegraphics[width=0.49\linewidth]{../resultados/eficiencia.png}
-\caption{Aceleración y eficiencia con 1 y 2 trabajadores, con GUI.}
+\caption{Aceleración y eficiencia con 1 y 2 trabajadores, con GUI.}\label{fig:aceleracion}
 \end{figure}
 
-Los indicadores de negocio son idénticos en las corridas del mismo tamaño (98,68\,\% y 85,00\,\% con 10\,000 días; 98,67\,\% y 84,84\,\% con 100\,000),
+La tabla~\ref{tab:tiempos} y las figuras~\ref{fig:tiempos} y~\ref{fig:aceleracion} muestran los resultados. Los indicadores de negocio son idénticos en las corridas del mismo tamaño (98,68\,\% y 85,00\,\% con 10\,000 días; 98,67\,\% y 84,84\,\% con 100\,000),
 lo que confirma la equivalencia también en las corridas medidas.
 
 \textbf{Medición sin GUI, como referencia.} Para separar el costo de la ventana, se repitieron las 18 corridas sin ventana en el mismo Mac
 (\texttt{resultados/sin\_gui\_m1/}). Antes, Michael las había medido sin ventana en otro equipo, Intel Core i7-13650HX con Linux y Python 3.14
-(\texttt{resultados/sin\_gui/}). Esas dos series no se mezclan con la oficial.
+(\texttt{resultados/sin\_gui/}). Esas dos series no se mezclan con la oficial; la tabla~\ref{tab:series} las compara.
 
 \begin{table}[H]
 \centering
@@ -76,18 +78,18 @@ lo que confirma la equivalencia también en las corridas medidas.
 \toprule
 Medición & $T_s$ 100\,000 (s) & $T_p$ 2 trab. (s) & $S$ (100\,000) & $E$ (100\,000) & $S$ (10\,000) \\
 \midrule
-Con GUI, Apple M1 (oficial) & 1,863 & 1,049 & 1,78 & 0,89 & 1,13 \\
+Con GUI, Apple M1 (oficial) & 1,863 & 1,049 & 1,78 & 0,89 & 1,14 \\
 Sin GUI, Apple M1 & 1,646 & 1,010 & 1,63 & 0,81 & 1,05 \\
 Sin GUI, Intel i7, Linux (Michael) & 0,986 & 0,580 & 1,70 & 0,85 & 0,96 \\
 \bottomrule
 \end{tabular}
-\caption{Promedios de 3 repeticiones con 2 trabajadores en las tres series.}
+\caption{Promedios de 3 repeticiones con 2 trabajadores en las tres series.}\label{tab:series}
 \end{table}
 
 \subsection{Pregunta 4: tiempo, rendimiento, aceleración y eficiencia}
 
 \textbf{Con 10\,000 días el paralelismo casi no compensa.} El secuencial tarda 0,206\,s. Con 1 trabajador sube a 0,279\,s ($S = 0{,}74$) y con 2
-baja a 0,182\,s ($S = 1{,}13$, $E = 0{,}57$): dos procesos apenas superan al secuencial. El trabajo útil es poco (unos 20\,$\mu$s por jornada en este
+baja a 0,182\,s ($S = 1{,}14$, $E = 0{,}57$): dos procesos apenas superan al secuencial. El trabajo útil es poco (unos 20\,$\mu$s por jornada en este
 equipo) frente al costo fijo de usar procesos. Ese costo se ve al restar el secuencial del multiproceso con 1 trabajador, donde el cálculo es el mismo:
 unos 0,07\,s. Incluye arrancar un intérprete con \texttt{spawn}, importar los módulos, reconstruir la configuración desde el \texttt{dict}, pasar 100 lotes por
 la cola, consolidar y cerrar procesos y colas.
@@ -97,7 +99,7 @@ la cola, consolidar y cerrar procesos y colas.
 del 4\,\% del total, así que el reparto entre dos procesos se nota.
 
 \textbf{Por qué $E < 1$.} Ajustando la ley de Amdahl \citep{amdahl1967,pacheco2011}, $S = 1 / (f + (1-f)/p)$ con $S = 1{,}78$ y $p = 2$ da una fracción no paralelizable
-$f \approx 0{,}12$. No es que una parte del modelo sea secuencial, porque las jornadas son independientes: esa fracción es la sobrecarga del proceso
+$f \approx 0{,}13$. No es que una parte del modelo sea secuencial, porque las jornadas son independientes: esa fracción es la sobrecarga del proceso
 principal, que crea los trabajadores, despacha los lotes, recibe y suma los acumuladores, revisa los rangos, atiende la ventana y cierra procesos y colas.
 Con 1 trabajador la eficiencia ya es menor que 1 (0,74 y 0,96), y eso mide solo el costo de usar procesos sin ningún beneficio. La serialización se mantiene
 baja porque cada mensaje lleva un acumulador de pocos enteros por lote de 100 días, no los resultados de cada viaje o descarga.
@@ -105,10 +107,9 @@ baja porque cada mensaje lleva un acumulador de pocos enteros por lote de 100 d�
 \textbf{Gestión de la GUI.} Con la ventana abierta, el secuencial tarda un 13\,\% más que sin ella en el mismo equipo (1,863 contra 1,646\,s): el mismo hilo
 calcula y atiende la ventana, y cada 30\,ms cede el turno para redibujar y procesar eventos. En multiproceso con 2 trabajadores el costo baja al 4\,\%
 (1,049 contra 1,010\,s), porque el cálculo ocurre en otros procesos y el principal solo sondea la cola cada 20\,ms. Por eso la aceleración medida con GUI
-(1,78) es mayor que sin GUI (1,63): la ventana penaliza más al secuencial, que es la referencia. Además, los dos modos mantienen la ventana utilizable: la mayor
-espera entre dos turnos de la ventana fue de 44\,ms en secuencial y 17\,ms en multiproceso (\texttt{resultados/validacion/ventana.txt}).
+(1,78) es mayor que sin GUI (1,63): la ventana penaliza más al secuencial, que es la referencia. Aun así, los dos modos mantienen la ventana utilizable (sección~\ref{sec:gui}).
 
-\textbf{Estabilidad.} Las tres repeticiones de cada modo difieren en 26\,ms o menos (barras mín–máx de la figura). Las mayores diferencias son las del
+\textbf{Estabilidad.} Las tres repeticiones de cada modo difieren en 25\,ms o menos (barras mín–máx de la figura~\ref{fig:tiempos}). Las mayores diferencias son las del
 secuencial, que comparte el hilo con la ventana: 25\,ms con 100\,000 días, y con 10\,000 días la primera corrida (0,191\,s) salió 23\,ms más rápida que las otras dos.
 Aun así, el orden entre modos no cambia.
 

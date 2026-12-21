@@ -5,27 +5,27 @@
 
 La interfaz usa Tkinter y vive solo en el proceso principal; los trabajadores nunca la reciben ni la importan. Tiene cuatro zonas: parámetros,
 ejecución, resultados y comparación. Solo se editan seis parámetros: días, semilla, trabajadores, días por lote, probabilidad y demora de incidente. Rutas,
-horarios y costos se leen del JSON.
+horarios y costos se leen del JSON. Las figuras~\ref{fig:gui1} a~\ref{fig:gui3} muestran sus estados principales.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.49\linewidth]{../resultados/validacion/gui-1-inicial.png}\hfill
 \includegraphics[width=0.49\linewidth]{../resultados/validacion/gui-3-en-curso.png}
-\caption{Estado inicial (izquierda) y multiproceso en curso con los controles bloqueados y los PID visibles (derecha).}
+\caption{Estado inicial (izquierda) y multiproceso en curso con los controles bloqueados y los PID visibles (derecha).}\label{fig:gui1}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.49\linewidth]{../resultados/validacion/gui-2-secuencial.png}\hfill
 \includegraphics[width=0.49\linewidth]{../resultados/validacion/gui-4-multiproceso-comparacion.png}
-\caption{Resultado secuencial (izquierda) y multiproceso con la comparación de tiempos (derecha), 100\,000 días.}
+\caption{Resultado secuencial (izquierda) y multiproceso con la comparación de tiempos (derecha), 100\,000 días.}\label{fig:gui2}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.49\linewidth]{../resultados/validacion/gui-5-cancelada.png}\hfill
 \includegraphics[width=0.49\linewidth]{../resultados/validacion/gui-6-error-validacion.png}
-\caption{Corrida cancelada, sin evaluar la meta (izquierda), y parámetro inválido que no inicia la ejecución (derecha).}
+\caption{Corrida cancelada, sin evaluar la meta (izquierda), y parámetro inválido que no inicia la ejecución (derecha).}\label{fig:gui3}
 \end{figure}
 
 Las capturas se tomaron en el mismo equipo de las mediciones (Apple M1). Sus tiempos son de corridas sueltas; los que se analizan están en la
@@ -57,9 +57,6 @@ con 3\,000\,000 de días, los dos trabajadores aparecen en \texttt{ps} antes del
 varias veces más lentas al cambiar a otra aplicación. Mientras la ventana está abierta, la aplicación le indica al sistema que está haciendo un cálculo
 pedido por el usuario (\texttt{gui/macos.py}); en los demás sistemas no hace nada.
 
-\paragraph{Medición con la ventana.} \texttt{gui/mediciones.py} (\texttt{MedicionEnGui}) hace las 18 corridas de la sección~\ref{sec:experimentos}
-con los mismos campos y botones que una persona. Toma el tiempo que la ventana registra para cada corrida completa y lo guarda en el CSV.
-
 \paragraph{Recorrido de un usuario.} \texttt{tests/test\_usuario.py} maneja la ventana con clics y teclado: valores válidos e inválidos en cada campo,
 todos los órdenes de ejecución, cancelar en distintos momentos, cerrar en cada estado y secuencias de acciones al azar. Así se encontraron y corrigieron estos fallos: Ctrl+C en la terminal
 no cerraba la ventana; al matar un trabajador desde fuera, la ventana podía congelarse; si el sistema no permitía crear todos los procesos, el programa no terminaba
@@ -67,6 +64,9 @@ al salir; con más de 32\,767 lotes la ventana se bloqueaba al iniciar; y la bar
 se corrigieron en el coordinador y en el trabajador (sección~\ref{sec:multiproceso}).
 
 \subsection{Diagrama de clases final}
+
+La figura~\ref{fig:clases} muestra las clases del código entregado, incluida \texttt{MedicionEnGui} (\texttt{gui/mediciones.py}), que hace las 18 corridas
+de la sección~\ref{sec:experimentos} con los mismos campos y botones que una persona.
 
 \begin{figure}[H]
 \centering
@@ -112,7 +112,7 @@ se corrigieron en el coordinador y en el trabajador (sección~\ref{sec:multiproc
 \draw[comp] (par) -- node[rot]{6} (rut);
 \end{tikzpicture}}
 \caption{Clases del código entregado. Línea continua: usa o contiene; discontinua: crea, produce o consulta; rombo: agregación. Se omite que
-\texttt{SimuladorJornada}, los dos ejecutores, \texttt{Corrida} y la aplicación también guardan una \texttt{ConfiguracionCaso}.}
+\texttt{SimuladorJornada}, los dos ejecutores, \texttt{Corrida} y la aplicación también guardan una \texttt{ConfiguracionCaso}.}\label{fig:clases}
 \end{figure}
 
 La ventana no calcula nada: arma una configuración, delega en un ejecutor y muestra el resultado. La lectura del formulario y la comparación están en

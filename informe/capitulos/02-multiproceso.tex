@@ -14,6 +14,8 @@ está protegido con \texttt{if \_\_name\_\_ == "\_\_main\_\_"}. Nada de la inter
 
 \subsection{Elementos y protocolo de mensajes}
 
+La tabla~\ref{tab:elementos} resume el papel de cada elemento de \texttt{multiprocessing}.
+
 \begin{table}[H]
 \centering
 \begin{tabular}{@{}lp{9.2cm}@{}}
@@ -27,7 +29,7 @@ Elemento & Responsabilidad \\
 Centinelas y \texttt{join()} & Cierre normal: cada trabajador termina al recibir su \texttt{None}; el principal hace \texttt{join()} solo después de leer todos los \texttt{FIN}. \\
 \bottomrule
 \end{tabular}
-\caption{Elementos obligatorios y su papel.}
+\caption{Elementos obligatorios y su papel.}\label{tab:elementos}
 \end{table}
 
 El trabajador acumula localmente en un \texttt{Acumulador} (todo enteros) y devuelve \emph{un} mensaje por lote, no uno por viaje ni por descarga. Así se paga
@@ -57,8 +59,8 @@ La figura~\ref{fig:flujo} resume el recorrido de los mensajes entre el principal
 \node[actor] (w) at (10,0) {Trabajador $k$\\(\texttt{Process})};
 \node[actor] (r) at (15,0) {\texttt{cola\_resultados}};
 \foreach \n in {p,t,w,r} \draw[vida] (\n.south) -- ++(0,-10.6);
-\draw[msg] (0,-1.6) -- (5,-1.6) node[nota,midway,above] {\texttt{LOTE} (por tandas de hasta 10\,000)};
-\draw[msg] (0,-2.6) -- (10,-2.6) node[nota,pos=0.5,above] {\texttt{start()}: configuración, colas y evento};
+\draw[msg] (0,-1.6) -- (10,-1.6) node[nota,pos=0.5,above] {\texttt{start()}: configuración, colas y evento};
+\draw[msg] (0,-2.6) -- (5,-2.6) node[nota,midway,above] {\texttt{LOTE} (por tandas de hasta 10\,000)};
 \draw[msg] (10,-3.7) -- (5,-3.7) node[nota,midway,above] {\texttt{get()} de un lote};
 \draw[msg] (10,-4.7) -- (15,-4.7) node[nota,midway,above] {\texttt{RESULTADO} por lote (acumulador)};
 \draw[msg] (15,-5.7) -- (0,-5.7) node[nota,pos=0.5,above] {\texttt{get\_nowait()} cada $\approx$20\,ms: consolida y suma};
@@ -97,21 +99,16 @@ para siempre), usa \texttt{terminate()} solo como último recurso, vacía los lo
 admite 32\,767 mensajes pendientes, así que encolar de una vez 50\,000 lotes bloqueaba \texttt{put()}; de ahí el envío por tandas, que además evita que el
 despacho congele la ventana. (2) Si un trabajador muere por una señal (\texttt{kill -9}) mientras consulta \texttt{is\_set()}, deja tomado el candado
 interno del \texttt{Event} y \texttt{set()} esperaría para siempre. Por eso el principal marca la bandera del evento sin tomar ese candado: nadie hace \texttt{wait()} sobre el evento
-y los trabajadores solo consultan \texttt{is\_set()}. (3) Al cerrar se revisan los códigos de salida, y una corrida con algún código distinto de 0 no se informa como completa. (4) El hilo interno de la
+y los trabajadores solo consultan \texttt{is\_set()}. Esa bandera es un atributo interno de \texttt{multiprocessing.Event} (comprobado en Python 3.13 y 3.14,
+no garantizado en versiones futuras); si aun así un proceso se cuelga, el respaldo es \texttt{terminate()} tras un plazo. (3) Al cerrar se revisan los códigos de salida, y una corrida con algún código distinto de 0 no se informa como completa. (4) El hilo interno de la
 \texttt{Queue} que envía los resultados de un trabajador necesita el GIL, y el cálculo solo lo cedía cada 5\,ms. Así salían unos 500 resultados por segundo entre los dos
 trabajadores, y la barra de progreso mostraba la mitad de lo ya calculado. El trabajador ahora cede el GIL cada 0,2\,ms (\texttt{sys.setswitchinterval}), y la consolidación
-sigue al cálculo sin cambiar el tiempo total.
+sigue al cálculo sin cambiar el tiempo total. El ajuste existe solo en los trabajadores; si en algo influye, penaliza levemente al multiproceso en la comparación.
 
-
-\paragraph{Dos decisiones de implementación que conviene conocer.}
-(1) Cada trabajador baja el intervalo de cambio de hilos del intérprete a 0,2\,ms (\texttt{sys.setswitchinterval}), porque el hilo interno de la
-\texttt{Queue} necesita el GIL para enviar cada resultado y, con el valor por omisión de 5\,ms, el cálculo lo acapara y el progreso de la GUI se atrasa. Esa
-configuración solo existe en los trabajadores y el secuencial no la tiene; si algo, penaliza un poco al multiproceso en la comparación de tiempos.
-(2) Para activar el evento de cancelación, el coordinador marca su bandera sin llamar a \texttt{Event.set()}: \texttt{set()} toma el candado interno del evento y un
-trabajador terminado a la fuerza (\texttt{kill -9}) mientras lo consulta lo deja tomado para siempre. Eso usa un atributo interno de \texttt{multiprocessing.Event}
-(comprobado en Python 3.13 y 3.14, no garantizado en versiones futuras), y el respaldo si un proceso se cuelga igualmente es \texttt{terminate()} tras un plazo.
 
 \subsection{Evidencia de validación}
+
+La tabla~\ref{tab:validaciones} resume las pruebas del multiproceso; el detalle de cada una está en \texttt{docs/VALIDACION.md}.
 
 \begin{table}[H]
 \centering
@@ -128,7 +125,7 @@ V11 & Cerrar con trabajadores vivos: \texttt{active\_children() == []} & Pasa \\
 V12 & Fallo de un trabajador (excepción, muerte sin aviso, salida sin cubrir días): estado \emph{error} con diagnóstico & Pasa \\
 \bottomrule
 \end{tabular}
-\caption{Validaciones del multiproceso (\texttt{tests/test\_lotes.py}, \texttt{tests/test\_bordes.py}, \texttt{tests/test\_equivalencia.py}).}
+\caption{Validaciones del multiproceso (\texttt{tests/test\_lotes.py}, \texttt{tests/test\_bordes.py}, \texttt{tests/test\_equivalencia.py}).}\label{tab:validaciones}
 \end{table}
 
 \subsection{Respuesta a la pregunta 5 y aporte a la 4}
@@ -141,4 +138,4 @@ nunca con \texttt{Queue.empty()} ni \texttt{qsize()}. (4) Los errores llegan por
 
 \textbf{Aporte a la pregunta 4 (costos del paralelismo):} crear procesos con \emph{spawn} tiene un costo fijo (arrancar un intérprete y reimportar los módulos),
 a eso se suman la serialización de cada acumulador y la consolidación en el principal. Cuando el cálculo útil es muy corto (10\,000 días tardan alrededor de 0,2\,s en secuencial),
-ese costo domina y la aceleración puede quedar por debajo de 1; con más trabajo (100\,000 días) se amortiza. Los números medidos están en el capítulo de experimentos.
+ese costo domina y la aceleración puede quedar por debajo de 1; con más trabajo (100\,000 días) se amortiza. Los números medidos están en la sección~\ref{sec:experimentos}.
